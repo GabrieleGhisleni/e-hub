@@ -2,7 +2,7 @@
  * Services layer (W3a): the one implementation of every admin operation (PLAN §7), shared by the Hono server and the
  * `elib` CLI. Every function takes a `ServiceContext`; `createServices(ctx)` binds them for the server.
  */
-import { type DrainResult, createKoboContext, drainKoboQueue, koboAllowed, koboResolver, listQueue } from "../kobo/index.ts";
+import { type DrainOptions, type DrainResult, createKoboContext, drainKoboQueue, koboAllowed, koboResolver, listQueue } from "../kobo/index.ts";
 import type {
   BookPatch,
   BookWriteResponse,
@@ -99,13 +99,13 @@ export interface KoboQueueResponse {
 }
 
 /** Drain the queue; when the configured Kobo host does not answer, look for the Kobo on the LAN (kobo/discovery.ts). */
-export function drainWithDiscovery(ctx: ServiceContext): Promise<DrainResult> {
+export function drainWithDiscovery(ctx: ServiceContext, options: DrainOptions = {}): Promise<DrainResult> {
   const makeContext = (host: string) =>
     createKoboContext(
       { ...ctx.config, kobo: { ...ctx.config.kobo, host } },
       { queue: true },
     );
-  return drainKoboQueue(ctx.kobo, koboResolver({ makeContext }));
+  return drainKoboQueue(ctx.kobo, koboResolver({ makeContext }), options);
 }
 
 export interface Services {
@@ -143,7 +143,7 @@ export function createServices(ctx: ServiceContext): Services {
     koboQueue: async () => ({
       pending: koboAllowed() ? (await listQueue(ctx.dataDir)).map((e) => e.bookId) : [],
     }),
-    syncKoboNow: () => ctx.lock.runExclusive(() => drainWithDiscovery(ctx)),
+    syncKoboNow: () => ctx.lock.runExclusive(() => drainWithDiscovery(ctx, { pullHighlights: true })),
     analyzeUpload: (input, options) => analyzeUpload(ctx, input, options),
     readUploadCover: (uploadId, source) => readUploadCover(ctx, uploadId, source),
     discardUpload: (uploadId) => discardUpload(ctx, uploadId),

@@ -158,7 +158,21 @@ export function createApp(
   // ---- summaries (docs/chat.md §4). Literal path: `apiPaths.bookSummary(":id")` would encode the colon.
   app.post("/api/library/books/:id/summary", jsonLimit, async (c) => {
     const body = await optionalJsonBody(c, SummarizeRequestSchema);
-    return c.json(await services.summarizeBook(c.req.param("id"), body));
+    const id = c.req.param("id");
+    if (c.req.query("background") !== "1") return c.json(await services.summarizeBook(id, body));
+    // In the background: early failures (busy, no AI, unknown book) still answer the request; after that it is 202.
+    const run = services.summarizeBook(id, body);
+    const early = await Promise.race([
+      run.then(() => null, (error: unknown) => ({ error })),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 400)),
+    ]);
+    if (early) throw early.error;
+    void run.then(
+      () => services.ctx.logger.info(`Sintesi del libro ${id} pronta.`),
+      (error: unknown) =>
+        services.ctx.logger.warn(`Sintesi del libro ${id} non riuscita: ${error instanceof Error ? error.message : String(error)}`),
+    );
+    return c.json({ status: "started" }, 202);
   });
 
   // ---- topics

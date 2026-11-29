@@ -221,7 +221,19 @@ export const adminApi = {
     return written(request("DELETE", apiPaths.topic(id), DeleteTopicResponseSchema));
   },
 
-  /** Slow: one model call per chapter. No client timeout; the dialog shows a spinner meanwhile. */
+  /** Starts the summary in the background (202): the server logs the outcome; it shows up on the book page when ready. */
+  startSummary(id: string, body: SummarizeRequest): Promise<{ status: "started" } | SummarizeResponse> {
+    return written(
+      request(
+        "POST",
+        `${apiPaths.bookSummary(id)}?background=1`,
+        z.union([z.object({ status: z.literal("started") }), SummarizeResponseSchema]),
+        body,
+      ),
+    );
+  },
+
+  /** Slow: one model call per chapter. No client timeout. */
   summarizeBook(id: string, body: SummarizeRequest): Promise<SummarizeResponse> {
     return written(request("POST", apiPaths.bookSummary(id), SummarizeResponseSchema, body));
   },

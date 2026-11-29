@@ -13,9 +13,10 @@ import {
 } from "../../shared/api.ts";
 import { isBookId } from "../../shared/ids.ts";
 import { formatJson, readTextIfExists, writeFileAtomic } from "../repo/fs.ts";
-import { BookNotFoundError, readBook } from "../repo/index.ts";
+import { BookNotFoundError, readAllBooks, readBook } from "../repo/index.ts";
 import { koboAllowed } from "./access.ts";
 import type { KoboContext } from "./context.ts";
+import { pullHighlights } from "./highlights.ts";
 import { reconcile, removeBookFiles } from "./sync.ts";
 
 export const QUEUE_DIR = "kobo-queue";
@@ -125,6 +126,24 @@ export interface DrainResult {
   /** Books that were in the queue when the drain started. */
   pending: number;
   report?: ReconcileReport;
+  /** Books whose highlights changed on this pull (only when `pullHighlights` was asked for). */
+  highlightsUpdated?: number;
+}
+
+export interface DrainOptions {
+  /** After the queue, bring the highlights back from the Kobo (the manual "sincronizza ora"). */
+  pullHighlights?: boolean;
+}
+
+/** Highlights of every book, pulled from the Kobo; failures never fail the drain. */
+async function pullAllHighlights(live: KoboContext): Promise<number> {
+  try {
+    const { books } = await readAllBooks(live.dataDir);
+    const result = await pullHighlights(live, books);
+    return result.items.filter((i) => i.status === "updated").length;
+  } catch {
+    return 0;
+  }
 }
 
 /**
@@ -135,12 +154,14 @@ export async function drainKoboQueue(
   ctx: KoboContext,
   resolve: (ctx: KoboContext) => Promise<KoboContext | null> = async (c) =>
     (await koboReachable(c)) ? c : null,
+  options: DrainOptions = {},
 ): Promise<DrainResult> {
   if (!koboAllowed()) return { status: "empty", pending: 0 };
   const queue = await listQueue(ctx.dataDir);
-  if (queue.length === 0) return { status: "empty", pending: 0 };
+  if (queue.length === 0 && !options.pullHighlights) return { status: "empty", pending: 0 };
   const live = await resolve(ctx);
   if (!live) return { status: "asleep", pending: queue.length };
+  if (queue.length === 0) return { status: "empty", pending: 0, highlightsUpdated: await pullAllHighlights(live) };
 
   const deletions = queue.filter((e) => e.reason === "delete").map((e) => e.bookId);
   const removalReport = emptyReconcileReport();
@@ -171,11 +192,17 @@ export async function drainKoboQueue(
       status: removalFailed.length > 0 ? "partial" : "synced",
       pending: queue.length,
       report: deletions.length > 0 ? removalReport : undefined,
+      ...(options.pullHighlights ? { highlightsUpdated: await pullAllHighlights(live) } : {}),
     };
   }
   const report = await reconcile(live, ids);
   const failed = failedIds(report, ids);
   await clearQueue(ctx.dataDir, ids.filter((id) => !failed.includes(id)));
   if (failed.length > 0) await enqueueBooks(ctx.dataDir, failed, "failed");
-  return { status: failed.length > 0 ? "partial" : "synced", pending: queue.length, report };
+  return {
+    status: failed.length > 0 ? "partial" : "synced",
+    pending: queue.length,
+    report,
+    ...(options.pullHighlights ? { highlightsUpdated: await pullAllHighlights(live) } : {}),
+  };
 }

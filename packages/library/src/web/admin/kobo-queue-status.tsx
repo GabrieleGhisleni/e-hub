@@ -1,6 +1,6 @@
 /**
  * Hosted setup: the Kobo sleeps, so syncs wait in a queue (docs/hosting.md). Shows how many books are waiting and
- * lets you try the sync right away (the only way: the Pi no longer polls the Kobo). Renders nothing when the queue is empty or the API does not answer.
+ * lets you try the sync right away (the only way: the Pi no longer polls the Kobo). Always shown (the sync also pulls highlights); a badge counts the books waiting.
  */
 import { RefreshCwIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -31,8 +31,6 @@ export function KoboQueueStatus() {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
-  if (pending === 0) return null;
-
   const syncNow = async () => {
     setBusy(true);
     try {
@@ -51,10 +49,17 @@ export function KoboQueueStatus() {
 
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" role="status">
-      {pending === 1 ? "1 libro in attesa del Kobo" : `${pending} libri in attesa del Kobo`}
       <Button variant="ghost" size="sm" onClick={syncNow} disabled={busy}>
         <RefreshCwIcon className={busy ? "animate-spin" : undefined} />
         Sincronizza ora
+        {pending > 0 ? (
+          <span
+            className="rounded-full bg-primary px-1.5 text-[10px] font-medium text-primary-foreground"
+            aria-label={pending === 1 ? "1 libro in attesa del Kobo" : `${pending} libri in attesa del Kobo`}
+          >
+            {pending}
+          </span>
+        ) : null}
       </Button>
     </span>
   );

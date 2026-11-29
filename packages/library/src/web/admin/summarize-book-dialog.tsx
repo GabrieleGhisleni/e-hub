@@ -1,5 +1,6 @@
 /** "Genera sintesi" / "Rigenera sintesi": language and force options, then POST to the summary endpoint. */
 import { Loader2Icon } from "lucide-react";
+import { toast } from "sonner";
 import { useMemo, useState } from "react";
 import type { BookDetail } from "@shared/schema";
 import { Button } from "@ehub/ui/components/button";
@@ -58,9 +59,10 @@ export function SummarizeBookDialog({
     setBusy(true);
     setFailure(null);
     try {
-      const response = await adminApi.summarizeBook(book.id, { language, force });
+      const response = await adminApi.startSummary(book.id, { language, force });
       setBusy(false);
-      announceSummary(response);
+      if ("status" in response) toast.info("Sintesi avviata in background: comparirà nella pagina del libro quando è pronta.");
+      else announceSummary(response);
       onOpenChange(false);
     } catch (error) {
       setFailure(summaryFailure(error));
