@@ -18,12 +18,13 @@ import {
   CreateBookRequestSchema,
   type DeleteBookResponse,
 } from "../../shared/api.ts";
+import { emptyReconcileReport } from "../../shared/api.ts";
 import { generateBookId } from "../../shared/ids.ts";
 import { type Book, BookSchema } from "../../shared/schema.ts";
 import { cachedEpubPath, cachedKepubPath, ensureDir, isNonEmptyFile } from "../cache/index.ts";
 import { pushEpub } from "../cache/remote.ts";
 import { placeholderCover, saveCover } from "../covers/index.ts";
-import { reconcileOrQueue, removeBookFiles } from "../kobo/index.ts";
+import { enqueueBooks, koboAllowed, koboReachable, reconcileOrQueue, removeBookFiles } from "../kobo/index.ts";
 import { KepubifyError, convertToKepub } from "../kepub/index.ts";
 import {
   BookNotFoundError,
@@ -322,10 +323,23 @@ export async function deleteBook(ctx: ServiceContext, id: string): Promise<Delet
     if (!(await bookFolderExists(ctx, id))) {
       throw notFound("book-not-found", `Libro ${id} non trovato.`);
     }
+    // Hosted setup: a sleeping Kobo does not block the delete. The removal waits in the queue and runs on the next sync.
+    if (ctx.kobo.queue && koboAllowed() && !(await koboReachable(ctx.kobo))) {
+      await enqueueBooks(ctx.dataDir, [id], "delete");
+      await deleteBookDir(ctx.dataDir, id);
+      ctx.logger.info(`book ${id} deleted, Kobo removal queued`);
+      const queued = emptyReconcileReport();
+      queued.warnings.push({
+        code: "queued",
+        bookId: id,
+        message: "Il Kobo è spento: il libro è stato eliminato e verrà rimosso dal Kobo alla prossima sincronizzazione.",
+      });
+      return { id, report: queued };
+    }
     const report = await removeBookFiles(ctx.kobo, id);
     if (report.errors.length > 0) {
       throw new KoboFailedError(
-        "Il Kobo non è raggiungibile o non ha completato la cancellazione: il libro non è stato eliminato. Accendi il Kobo, collegalo al Wi-Fi e riprova.",
+        "Il Kobo non ha completato la cancellazione: il libro non è stato eliminato. Accendi il Kobo, collegalo al Wi-Fi e riprova.",
         report,
       );
     }

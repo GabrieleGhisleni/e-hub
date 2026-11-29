@@ -7,6 +7,7 @@ import {
   discoverKoboHost,
   setKoboAccessPolicy,
   drainKoboQueue,
+  enqueueBooks,
   koboResolver,
   listQueue,
   localTransport,
@@ -105,6 +106,25 @@ describe("Kobo queue", () => {
     const report = await reconcileOrQueue(ctxOf(true), [ID]);
     expect(report.actions.some((a) => a.type === "upload" && a.status === "done")).toBe(true);
     expect(await listQueue(env.dataDir)).toEqual([]);
+  });
+
+  it("a delete queued while the Kobo sleeps removes the book's files when it answers", async () => {
+    const ctx = ctxOf(true);
+    asleep = false;
+    await reconcileOrQueue(ctx, [ID]);
+    expect((await readdir(env.koboDir)).some((n) => n.includes(ID))).toBe(true);
+
+    await enqueueBooks(env.dataDir, [ID], "delete");
+    const { deleteBookDir } = await import("../../../src/node/repo/index.ts");
+    await deleteBookDir(env.dataDir, ID);
+    asleep = true;
+    expect(await drainKoboQueue(ctx)).toMatchObject({ status: "asleep", pending: 1 });
+    expect((await listQueue(env.dataDir)).map((e) => e.reason)).toEqual(["delete"]);
+
+    asleep = false;
+    expect((await drainKoboQueue(ctx)).status).toBe("synced");
+    expect(await listQueue(env.dataDir)).toEqual([]);
+    expect((await readdir(env.koboDir)).some((n) => n.includes(ID))).toBe(false);
   });
 
   it("drops queued books that were deleted meanwhile", async () => {

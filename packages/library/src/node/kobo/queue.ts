@@ -1,8 +1,8 @@
 /**
  * The Kobo sleeps almost all the time (docs/hosting.md, "Kobo"). In the hosted setup a change to a book does not fail
  * when the Kobo is off: the book goes into a queue (`<dataDir>/kobo-queue/<bookId>.json`, table `kobo_queue`) and a
- * timer on the Pi drains it with `reconcile` as soon as the Kobo answers. Deletions never pass through the queue and
- * nothing here prunes.
+ * timer on the Pi drains it with `reconcile` as soon as the Kobo answers. A book deleted while the Kobo sleeps is
+ * queued with reason "delete": the drain removes its files from the Kobo. Nothing here prunes.
  */
 import path from "node:path";
 import { listDir, removeFile } from "@ehub/store";
@@ -16,7 +16,7 @@ import { formatJson, readTextIfExists, writeFileAtomic } from "../repo/fs.ts";
 import { BookNotFoundError, readBook } from "../repo/index.ts";
 import { koboAllowed } from "./access.ts";
 import type { KoboContext } from "./context.ts";
-import { reconcile } from "./sync.ts";
+import { reconcile, removeBookFiles } from "./sync.ts";
 
 export const QUEUE_DIR = "kobo-queue";
 
@@ -24,7 +24,7 @@ export const QueueEntrySchema = z.object({
   bookId: z.string().refine(isBookId),
   queuedAt: z.string(),
   /** Why it is waiting: a failed sync, or the Kobo was off when the change was made. */
-  reason: z.enum(["asleep", "failed"]),
+  reason: z.enum(["asleep", "failed", "delete"]),
 });
 export type QueueEntry = z.infer<typeof QueueEntrySchema>;
 
@@ -142,9 +142,21 @@ export async function drainKoboQueue(
   const live = await resolve(ctx);
   if (!live) return { status: "asleep", pending: queue.length };
 
+  const deletions = queue.filter((e) => e.reason === "delete").map((e) => e.bookId);
+  const removalReport = emptyReconcileReport();
+  const removalFailed: string[] = [];
+  for (const bookId of deletions) {
+    const r = await removeBookFiles(live, bookId);
+    removalReport.actions.push(...r.actions);
+    removalReport.warnings.push(...r.warnings);
+    removalReport.errors.push(...r.errors);
+    if (r.errors.length > 0) removalFailed.push(bookId);
+  }
+  await clearQueue(ctx.dataDir, deletions.filter((id) => !removalFailed.includes(id)));
+
   const ids: string[] = [];
   const gone: string[] = [];
-  for (const { bookId } of queue) {
+  for (const { bookId } of queue.filter((e) => e.reason !== "delete")) {
     try {
       await readBook(ctx.dataDir, bookId);
       ids.push(bookId);
@@ -154,7 +166,13 @@ export async function drainKoboQueue(
     }
   }
   await clearQueue(ctx.dataDir, gone);
-  if (ids.length === 0) return { status: "synced", pending: queue.length };
+  if (ids.length === 0) {
+    return {
+      status: removalFailed.length > 0 ? "partial" : "synced",
+      pending: queue.length,
+      report: deletions.length > 0 ? removalReport : undefined,
+    };
+  }
   const report = await reconcile(live, ids);
   const failed = failedIds(report, ids);
   await clearQueue(ctx.dataDir, ids.filter((id) => !failed.includes(id)));
