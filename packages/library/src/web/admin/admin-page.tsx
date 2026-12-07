@@ -33,7 +33,7 @@ export function AdminPage({
           >
             <Link to={libraryPath()}>
               <ArrowLeftIcon />
-              Biblioteca
+              Libreria
             </Link>
           </Button>
           <PageHeader

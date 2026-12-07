@@ -25,7 +25,31 @@ export function groupByChapter(highlights: readonly PublicHighlight[]): ChapterG
   return groups;
 }
 
-export function BookHighlightsSection({ highlights }: { highlights: readonly PublicHighlight[] }) {
+/** A label that is only a number: arabic, or roman up to 99 (uppercase, so words like "mix" are left alone). */
+const BARE_NUMBER = /^(?:\d+|(?=[IVXL])(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\.?$/;
+
+/**
+ * Heading of a group of highlights. The e-reader often gives just "II": then the chapter title that starts with that
+ * number ("II. Il tempo", from the summary) when there is one, else "Capitolo II". Other labels are titles already.
+ */
+export function chapterHeading(label: string, chapterTitles: readonly string[] = []): string {
+  const trimmed = label.trim();
+  if (!BARE_NUMBER.test(trimmed)) return trimmed;
+  const number = trimmed.replace(/\.$/, "");
+  // After a roman number only punctuation counts: "I tempi" is a title that starts with an article.
+  const separator = /^\d/.test(number) ? String.raw`(?:\s*[.:)\-–—]|\s)` : String.raw`\s*[.:)\-–—]`;
+  const titled = new RegExp(String.raw`^${number}${separator}\s*\p{L}`, "u");
+  return chapterTitles.find((title) => titled.test(title.trim()))?.trim() ?? `Capitolo ${number}`;
+}
+
+export function BookHighlightsSection({
+  highlights,
+  chapterTitles,
+}: {
+  highlights: readonly PublicHighlight[];
+  /** Chapter titles of the book (from its summary), to name the groups the e-reader only numbers. */
+  chapterTitles?: readonly string[];
+}) {
   if (highlights.length === 0) return null;
   const groups = groupByChapter(highlights);
   return (
@@ -36,15 +60,17 @@ export function BookHighlightsSection({ highlights }: { highlights: readonly Pub
       defaultOpen={false}
     >
       <div className="flex flex-col gap-8 pt-5">
-        {groups.map((group, g) => (
-          <section key={g} aria-label={group.chapter ?? "Senza capitolo"}>
-            {group.chapter ? (
-              <h3 className="flex items-center gap-3 font-sans text-xs font-semibold tracking-[0.14em] text-brand uppercase">
-                {group.chapter}
-                <span aria-hidden className="h-px flex-1 bg-brand/15" />
+        {groups.map((group, g) => {
+          const heading = group.chapter ? chapterHeading(group.chapter, chapterTitles) : undefined;
+          return (
+          <section key={g} aria-label={heading ?? "Senza capitolo"}>
+            {heading ? (
+              <h3 className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+                {heading}
+                <span aria-hidden className="h-px min-w-6 flex-1 bg-border" />
               </h3>
             ) : null}
-            <ol className="mt-3 flex flex-col gap-3">
+            <ol className="mt-3 flex max-w-2xl flex-col gap-3">
               {group.items.map((h, i) => (
                 <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
                   <figure className="min-w-0 border-l-2 border-brand/50 pl-4">
@@ -72,7 +98,8 @@ export function BookHighlightsSection({ highlights }: { highlights: readonly Pub
               ))}
             </ol>
           </section>
-        ))}
+          );
+        })}
       </div>
     </CollapsibleBox>
   );

@@ -12,6 +12,7 @@ import { AddConversation } from "./conversation-dialog";
 import { DevLayout } from "./dev-layout";
 import { EpisodeChat } from "./episode-chat";
 import { EpisodeTools } from "./episode-tools";
+import { TranscriptDialog } from "./transcript-dialog";
 import { NoTranscriptBadge } from "./transcript-status";
 
 export const DEV_ONLY_MARKER = "e-podcasts-dev-only";
@@ -21,7 +22,12 @@ export const slots: DevSlots = {
   layout: DevLayout,
   "home-empty": () => <AddEpisodeButton />,
   "episode-actions": ({ episode }) => <EpisodeTools episode={episode} />,
-  "episode-chat": ({ episode, show }) => <EpisodeChat episode={episode} show={show} />,
+  "episode-primary": ({ episode, show }) => (
+    <>
+      <EpisodeChat episode={episode} show={show} />
+      <TranscriptDialog episode={episode} />
+    </>
+  ),
   "episode-transcript": ({ episode, children }) =>
     episode.transcriptSource ? children : <NoTranscriptBadge episode={episode} />,
   "episode-conversations": ({ episode }) => <AddConversation episode={episode} />,

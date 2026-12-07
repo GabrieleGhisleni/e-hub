@@ -17,11 +17,11 @@ export function EpisodeGuests({ episode }: { episode: Episode }) {
         <Button
           type="button"
           variant="outline"
-          size="icon"
           aria-label="Ospiti dell'episodio"
           title="Ospiti dell'episodio"
         >
           <Users aria-hidden />
+          Ospiti
         </Button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined} className="max-h-[90dvh] overflow-y-auto">

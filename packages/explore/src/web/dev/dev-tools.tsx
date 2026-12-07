@@ -3,6 +3,7 @@
  * lazily through `../dev-slots.tsx`, so none of this code is in the static build.
  */
 import {
+  BookPlusIcon,
   CheckIcon,
   CompassIcon,
   PencilIcon,
@@ -10,7 +11,6 @@ import {
   RotateCcwIcon,
   SearchIcon,
   LockIcon,
-  TabletSmartphoneIcon,
   Trash2Icon,
   UploadIcon,
   XIcon,
@@ -19,6 +19,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ChatButton, type ToolPartInfo } from "@ehub/chat/web";
+import { NoteEditor } from "@ehub/notes";
 import { Container, PageHeader } from "@ehub/ui";
 import { Button } from "@ehub/ui/components/button";
 import { Checkbox } from "@ehub/ui/components/checkbox";
@@ -38,7 +39,15 @@ import {
 } from "@ehub/ui/components/dropdown-menu";
 import { Input } from "@ehub/ui/components/input";
 import { Label } from "@ehub/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ehub/ui/components/select";
 import { Textarea } from "@ehub/ui/components/textarea";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ehub/ui/components/tooltip";
 import { Toaster } from "@ehub/ui/components/sonner";
 import { VERDICT_LABELS, formatVerdict, type VerdictDecision } from "../../labels.ts";
 import type { BookSource, Exploration } from "../../schema.ts";
@@ -171,7 +180,7 @@ function verdictFromFields(
   return { decision: "parts", chapters, reason };
 }
 
-/** Local-only bar above the sources: chat, add a library book, upload an EPUB, close or reopen. */
+/** Local-only actions of an exploration: chat, add a source, add to the library, close or reopen. */
 export function ExplorationDevToolbar({
   exploration,
   store,
@@ -190,57 +199,73 @@ export function ExplorationDevToolbar({
   const taken = new Set(exploration.sources.map((s) => s.id));
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       <Toaster position="bottom-right" closeButton />
-      <ChatButton
-        source={{ kind: "exploration", id: exploration.id }}
-        title={exploration.title}
-        subtitle={exploration.question}
-        suggestions={EXPLORATION_SUGGESTIONS}
-        onSaveNote={async (note) => {
-          // A failed save throws: the chat tells the model the note was not saved, with the reason.
-          try {
-            await store.appendNotebook(exploration.id, notebookChunk(note));
-            toast.success("Aggiunto al quaderno");
-          } catch (error) {
-            toast.error((error as Error).message || "Operazione non riuscita.");
-            throw error;
-          }
-        }}
-        noteLabels={{
-          save: "Aggiungi al quaderno",
-          saved: "Nel quaderno",
-          savedOutput: "Aggiunto in fondo al quaderno.",
-          savedTitle: "Aggiunto al quaderno",
-          placeholder: "Fai una domanda, o chiedi di aggiungere al quaderno",
-        }}
-        renderToolPart={(part: ToolPartInfo) => {
-          if (part.toolName === PROPOSAL_TOOL) {
-            return <ProposalCard key={part.toolCallId} exploration={exploration} part={part} store={store} />;
-          }
-          if (part.toolName === PROPOSE_NOTEBOOK_TOOL) {
-            return (
-              <NotebookProposalCard key={part.toolCallId} exploration={exploration} part={part} store={store} />
-            );
-          }
-          return undefined;
-        }}
-      />
+      <div className="flex flex-wrap items-center gap-2 max-lg:*:grow lg:flex-col lg:items-stretch">
+        <ChatButton
+          source={{ kind: "exploration", id: exploration.id }}
+          title={exploration.title}
+          subtitle={exploration.question}
+          suggestions={EXPLORATION_SUGGESTIONS}
+          onSaveNote={async (note) => {
+            // A failed save throws: the chat tells the model the note was not saved, with the reason.
+            try {
+              await store.appendNotebook(exploration.id, notebookChunk(note));
+              toast.success("Aggiunto al quaderno");
+            } catch (error) {
+              toast.error((error as Error).message || "Operazione non riuscita.");
+              throw error;
+            }
+          }}
+          noteLabels={{
+            save: "Aggiungi al quaderno",
+            saved: "Nel quaderno",
+            savedOutput: "Aggiunto in fondo al quaderno.",
+            savedTitle: "Aggiunto al quaderno",
+            placeholder: "Fai una domanda, o chiedi di aggiungere al quaderno",
+          }}
+          renderToolPart={(part: ToolPartInfo) => {
+            if (part.toolName === PROPOSAL_TOOL) {
+              return <ProposalCard key={part.toolCallId} exploration={exploration} part={part} store={store} />;
+            }
+            if (part.toolName === PROPOSE_NOTEBOOK_TOOL) {
+              return (
+                <NotebookProposalCard key={part.toolCallId} exploration={exploration} part={part} store={store} />
+              );
+            }
+            return undefined;
+          }}
+        />
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" aria-label="Aggiungi una fonte" title="Aggiungi una fonte" disabled={busy}>
-            <PlusIcon aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onSelect={() => setAdding(true)}>Dalla libreria</DropdownMenuItem>
-          {Zlibrary ? (
-            <DropdownMenuItem onSelect={() => setSearchingZlibrary(true)}>Da Z-Library</DropdownMenuItem>
-          ) : null}
-          <DropdownMenuItem onSelect={() => upload.current?.click()}>Carica EPUB</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" disabled={busy}>
+              <PlusIcon aria-hidden /> Aggiungi una fonte
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onSelect={() => setAdding(true)}>Dalla libreria</DropdownMenuItem>
+            {Zlibrary ? (
+              <DropdownMenuItem onSelect={() => setSearchingZlibrary(true)}>Da Z-Library</DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem onSelect={() => upload.current?.click()}>Carica EPUB</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <KoboDevButton ids={[exploration.id]} store={store} variant="outline" size="default" />
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() =>
+            void run(
+              () => store.update(exploration.id, { status: closed ? "open" : "closed" }),
+              closed ? "Esplorazione riaperta" : "Esplorazione chiusa",
+            )
+          }
+        >
+          {closed ? <RotateCcwIcon aria-hidden /> : <LockIcon aria-hidden />}
+          {closed ? "Riapri esplorazione" : "Chiudi esplorazione"}
+        </Button>
+      </div>
       <input
         ref={upload}
         type="file"
@@ -273,22 +298,6 @@ export function ExplorationDevToolbar({
           }}
         />
       ) : null}
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label={closed ? "Riapri esplorazione" : "Chiudi esplorazione"}
-        title={closed ? "Riapri esplorazione" : "Chiudi esplorazione"}
-        disabled={busy}
-        onClick={() =>
-          void run(
-            () => store.update(exploration.id, { status: closed ? "open" : "closed" }),
-            closed ? "Esplorazione riaperta" : "Esplorazione chiusa",
-          )
-        }
-      >
-        {closed ? <RotateCcwIcon aria-hidden /> : <LockIcon aria-hidden />}
-      </Button>
-
       <AddBookDialog
         open={adding}
         onOpenChange={setAdding}
@@ -296,7 +305,7 @@ export function ExplorationDevToolbar({
         exploration={exploration}
         taken={taken}
       />
-    </div>
+    </>
   );
 }
 
@@ -408,37 +417,47 @@ export function SourceDevActions({
   };
 
   return (
-    <div className="mt-1 flex flex-wrap justify-end gap-1">
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Modifica verdetto"
-        title="Modifica verdetto"
-        disabled={busy}
-        onClick={() => {
-          setFields({
-            decision: source.verdict?.decision ?? "undecided",
-            chapters: source.verdict?.decision === "parts" ? source.verdict.chapters.join(", ") : "",
-            reason: source.verdict?.reason ?? "",
-          });
-          setEditing(true);
-        }}
-      >
-        <PencilIcon aria-hidden />
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Rimuovi fonte"
-        title="Rimuovi fonte"
-        disabled={busy}
-        onClick={() => {
-          if (!window.confirm(`Rimuovere «${source.title}» dall'esplorazione?`)) return;
-          void run(() => store.removeBook(exploration.id, source.id), "Fonte rimossa");
-        }}
-      >
-        <Trash2Icon aria-hidden />
-      </Button>
+    <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-1">
+      <TooltipProvider delayDuration={300}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Modifica verdetto di «${source.title}»`}
+              disabled={busy}
+              onClick={() => {
+                setFields({
+                  decision: source.verdict?.decision ?? "undecided",
+                  chapters: source.verdict?.decision === "parts" ? source.verdict.chapters.join(", ") : "",
+                  reason: source.verdict?.reason ?? "",
+                });
+                setEditing(true);
+              }}
+            >
+              <PencilIcon aria-hidden />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Modifica verdetto</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Rimuovi la fonte «${source.title}»`}
+              disabled={busy}
+              onClick={() => {
+                if (!window.confirm(`Rimuovere «${source.title}» dall'esplorazione?`)) return;
+                void run(() => store.removeBook(exploration.id, source.id), "Fonte rimossa");
+              }}
+            >
+              <Trash2Icon aria-hidden />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Rimuovi fonte</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="sm:max-w-md">
@@ -468,7 +487,10 @@ export function SourceDevActions({
   );
 }
 
-/** Adds a note to the exploration, optionally about one of its sources. */
+/** The picker's value for a note that is not about one source (Radix has no empty value). */
+const WHOLE_EXPLORATION = "all";
+
+/** Adds a note to the exploration, optionally about one of its sources. Same editor as the book page's notes. */
 export function NoteDevComposer({
   exploration,
   store,
@@ -476,51 +498,45 @@ export function NoteDevComposer({
   exploration: Exploration;
   store: ExploreStore;
 }) {
-  const { busy, run } = useRun();
-  const [body, setBody] = useState("");
-  const [book, setBook] = useState("");
-  const id = useId();
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (body.trim() === "") return;
-    const ok = await run(
-      () => store.addNote(exploration.id, book ? { body, book } : { body }),
-      "Nota aggiunta",
-    );
-    if (ok) setBody("");
-  };
+  const { run } = useRun();
+  const [book, setBook] = useState(WHOLE_EXPLORATION);
+  const [refused, setRefused] = useState<{ body: string; at: number }>();
+  // A source removed meanwhile falls back to the whole exploration.
+  const about = exploration.sources.some((s) => s.id === book) ? book : WHOLE_EXPLORATION;
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="grid gap-2 rounded-xl border border-border bg-card p-4">
-      <Label htmlFor={`${id}-body`}>Nuova nota</Label>
-      <Textarea
-        id={`${id}-body`}
-        rows={3}
-        value={body}
-        disabled={busy}
-        placeholder="Che cosa emerge da questa fonte?"
-        onChange={(event) => setBody(event.target.value)}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <select
-          aria-label="Libro della nota"
-          className="h-9 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30"
-          value={book}
-          onChange={(event) => setBook(event.target.value)}
-        >
-          <option value="">Su tutta l’esplorazione</option>
-          {exploration.sources.map((source) => (
-            <option key={source.id} value={source.id}>
-              {source.title}
-            </option>
-          ))}
-        </select>
-        <Button type="submit" size="sm" disabled={busy || body.trim() === ""}>
-          <CheckIcon aria-hidden /> Aggiungi nota
-        </Button>
-      </div>
-    </form>
+    <NoteEditor
+      label="Nuova nota"
+      placeholder="Scrivi una nota…"
+      submitLabel="Aggiungi nota"
+      restore={refused}
+      onSubmit={(body) => {
+        const note = about === WHOLE_EXPLORATION ? { body } : { body, book: about };
+        void run(() => store.addNote(exploration.id, note), "Nota aggiunta").then((ok) => {
+          // The editor empties itself on submit: give the text back when the save fails.
+          if (!ok) setRefused({ body, at: Date.now() });
+        });
+      }}
+      extra={
+        <Select value={about} onValueChange={setBook}>
+          <SelectTrigger
+            size="sm"
+            aria-label="Libro della nota"
+            className="max-w-[14rem] sm:max-w-[20rem] [&_[data-slot=select-value]]:block! [&_[data-slot=select-value]]:truncate"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start" className="max-w-[min(24rem,90vw)]">
+            <SelectItem value={WHOLE_EXPLORATION}>Su tutta l’esplorazione</SelectItem>
+            {exploration.sources.map((source) => (
+              <SelectItem key={source.id} value={source.id}>
+                {source.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      }
+    />
   );
 }
 
@@ -1080,7 +1096,7 @@ export function TagsDevEditor({
   );
 }
 
-/** Checkbox on an exploration card of the list (the card itself is a link, so it sits beside it). */
+/** Checkbox on an exploration card in the list's selection mode (it sits beside the card, not inside it). */
 export function KoboSelectBox({
   checked,
   onChange,
@@ -1094,7 +1110,7 @@ export function KoboSelectBox({
     <Checkbox
       checked={checked}
       onCheckedChange={(value) => onChange(value === true)}
-      aria-label={`Seleziona «${title}» per il Kobo`}
+      aria-label={`Seleziona «${title}»`}
       className="bg-background"
     />
   );
@@ -1115,12 +1131,14 @@ export function KoboDevButton({
   ids,
   store,
   label = "Aggiungi alla libreria",
-  iconOnly = false,
+  variant = "ghost",
+  size = "sm",
 }: {
   ids: string[];
   store: ExploreStore;
   label?: string;
-  iconOnly?: boolean;
+  variant?: "default" | "ghost" | "outline";
+  size?: "sm" | "default";
 }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<KoboResult | null>(null);
@@ -1201,14 +1219,12 @@ export function KoboDevButton({
   return (
     <>
       <Button
-        variant={iconOnly ? "outline" : "ghost"}
-        size={iconOnly ? "icon" : "sm"}
-        aria-label={iconOnly ? label : undefined}
-        title={iconOnly ? label : undefined}
+        variant={variant}
+        size={size}
         disabled={ids.length === 0}
         onClick={() => setOpen(true)}
       >
-        <TabletSmartphoneIcon aria-hidden /> {iconOnly ? null : label}
+        <BookPlusIcon aria-hidden /> {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

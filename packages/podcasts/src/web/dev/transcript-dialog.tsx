@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Captions } from "lucide-react";
 import { Button } from "@ehub/ui/components/button";
 import {
   Dialog,
@@ -50,7 +51,8 @@ export function TranscriptDialog({ episode }: { episode: Episode }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={busy}>
+        <Button variant="outline" disabled={busy}>
+          <Captions aria-hidden />
           Trascrizione
         </Button>
       </DialogTrigger>

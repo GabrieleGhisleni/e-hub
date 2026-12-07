@@ -15,6 +15,9 @@ export { BookCover } from "./components/book-cover";
 export { useSiteIndex } from "./data/site-data";
 export { EreaderSettingsSlot, KeysSettingsSlot, ServicesHealthSlot, ZlibrarySearchSlot, ZlibrarySettingsSlot } from "./admin-slots";
 export { LIBRARY_BASE } from "./lib/paths";
+// Used by the shell's home page (the books to pick up again).
+export { bookHref, formatAuthors } from "./lib/format";
+export { sortBooks } from "./lib/library-query";
 
 /** Layout of the library subtree: no header/footer/skip-link (the shell owns them). */
 function LibraryLayout() {

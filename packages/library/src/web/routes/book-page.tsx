@@ -20,9 +20,16 @@ import {
   summarizedChapters,
 } from "@library/components/book/book-summary-section";
 import { CollapsibleBox } from "@library/components/book/collapsible-box";
+import { PageNav, type PageSection } from "@library/components/book/page-nav";
 import { isFromLibraryState } from "@library/components/library/book-card";
 import { Container, PageHeader, SourceExtras } from "@ehub/ui";
-import { type NoteItemRef, NoteThread, NotesJumpLink } from "@ehub/notes";
+import {
+  NOTES_SECTION_ID as MY_NOTES_SECTION_ID,
+  type NoteItemRef,
+  NoteThread,
+  useItemNotes,
+  useNotesMeta,
+} from "@ehub/notes";
 import { ErrorState } from "@library/components/states";
 import { StatusBadge } from "@library/components/status-badge";
 import { Skeleton } from "@ehub/ui/components/skeleton";
@@ -68,7 +75,7 @@ function BackLink() {
         aria-hidden
         className="size-4 transition-transform group-hover:-translate-x-0.5"
       />
-      {from && from.search !== "" ? "Torna ai risultati" : "Torna alla biblioteca"}
+      {from && from.search !== "" ? "Torna ai risultati" : "Torna alla libreria"}
     </Link>
   );
 }
@@ -169,7 +176,7 @@ interface NoteSection {
 }
 
 /** The general notes ("Appunti", block right under the cover and summary, `notes.md`). */
-const NOTES_SECTION_ID = "appunti";
+const APPUNTI_SECTION_ID = "appunti";
 
 /** The study sessions ("Studio", `study.md`), after the chapters and highlights. */
 function studySection(book: BookDetail): NoteSection | null {
@@ -179,10 +186,10 @@ function studySection(book: BookDetail): NoteSection | null {
 /** "Appunti": the general notes of the book, a full-width box like Capitoli and Sottolineature (open by default). */
 function NotesBlock({ html }: { html: string | null }) {
   return (
-    <CollapsibleBox id={NOTES_SECTION_ID} title="Appunti">
+    <CollapsibleBox id={APPUNTI_SECTION_ID} title="Appunti">
       {html ? (
         <div
-          className="prose-book mt-5 max-w-none"
+          className="prose-book mt-5"
           // Sanitized at build time (raw HTML in the Markdown is escaped).
           dangerouslySetInnerHTML={{ __html: demoteHeadings(html) }}
         />
@@ -193,13 +200,6 @@ function NotesBlock({ html }: { html: string | null }) {
       )}
     </CollapsibleBox>
   );
-}
-
-function scrollToSection(id: string) {
-  const target = document.getElementById(id);
-  if (!target) return;
-  target.scrollIntoView({ behavior: "smooth", block: "start" });
-  target.focus({ preventScroll: true });
 }
 
 function DetailSkeleton() {
@@ -227,6 +227,8 @@ export function BookPage() {
   useDocumentTitle(
     book ? `${book.title} — ${formatAuthors(book.authors)}` : notFound ? "Libro non trovato" : null,
   );
+  const itemNotes = useItemNotes({ module: "library", id });
+  const notesMeta = useNotesMeta();
 
   if (notFound) return <NotFoundPage kind="book" />;
 
@@ -249,14 +251,29 @@ export function BookPage() {
   ) : null;
   const highlights = full?.highlights ?? [];
   const hasChapters = full?.summary ? summarizedChapters(full.summary).length > 0 : false;
-  // In-page navigation, in page order: summary, notes, chapters, highlights, study.
-  const navSections: { id: string; title: string }[] = [
-    ...(full?.summary ? [{ id: SUMMARY_SECTION_ID, title: SUMMARY_SECTION_TITLE }] : []),
-    ...(full?.notesHtml || (full && __ELIB_ADMIN__) ? [{ id: NOTES_SECTION_ID, title: "Appunti" }] : []),
-    ...(hasChapters ? [{ id: CHAPTERS_SECTION_ID, title: CHAPTERS_SECTION_TITLE }] : []),
-    ...(highlights.length > 0 ? [{ id: HIGHLIGHTS_SECTION_ID, title: HIGHLIGHTS_SECTION_TITLE }] : []),
-    ...(study ? [{ id: study.id, title: study.title }] : []),
-  ];
+  // The published site has no note thread for a book without notes (see NoteThread).
+  const hasThread = !(notesMeta.readOnly && itemNotes.length === 0);
+  // In-page navigation, in page order: summary, notes, chapters, highlights, study, my notes.
+  const navSections: PageSection[] = full
+    ? [
+        ...(full.summary ? [{ id: SUMMARY_SECTION_ID, title: SUMMARY_SECTION_TITLE }] : []),
+        ...(full.notesHtml || __ELIB_ADMIN__ ? [{ id: APPUNTI_SECTION_ID, title: "Appunti" }] : []),
+        ...(hasChapters && full.summary
+          ? [
+              {
+                id: CHAPTERS_SECTION_ID,
+                title: CHAPTERS_SECTION_TITLE,
+                count: summarizedChapters(full.summary).length,
+              },
+            ]
+          : []),
+        ...(highlights.length > 0
+          ? [{ id: HIGHLIGHTS_SECTION_ID, title: HIGHLIGHTS_SECTION_TITLE, count: highlights.length }]
+          : []),
+        ...(study ? [{ id: study.id, title: study.title }] : []),
+        ...(hasThread ? [{ id: MY_NOTES_SECTION_ID, title: "Le mie note", count: itemNotes.length }] : []),
+      ]
+    : [];
   const noteItem: NoteItemRef | null = book
     ? {
         module: "library",
@@ -321,8 +338,16 @@ export function BookPage() {
             />
 
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              {noteItem ? <NotesJumpLink item={noteItem} /> : null}
-              <StatusBadge status={book.status} />
+              {__ELIB_ADMIN__ && full ? (
+                <BookAdminActionsSlot
+                  book={full}
+                  index={index.data}
+                  placement="status"
+                  fallback={<StatusBadge status={book.status} />}
+                />
+              ) : (
+                <StatusBadge status={book.status} />
+              )}
               <SourceExtras kind="book" id={book.id} />
               {book.tags.map((tag) => (
                 <Link
@@ -338,16 +363,20 @@ export function BookPage() {
               ))}
             </div>
 
+            <PageNav sections={navSections} />
+
             {/* Top: cover and metadata beside the summary. */}
             <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-14">
-              <div className="lg:sticky lg:top-8 lg:self-start">
+              {/* Sticks below the site header and the page navigation. */}
+              <div className="lg:sticky lg:top-32 lg:self-start">
                 {/* Same heading as "Sintesi" (next column), so the two columns start on the same line. */}
                 <h2 className="flex items-center gap-4 text-2xl font-medium tracking-tight sm:text-3xl">
                   Scheda
                   <span aria-hidden className="h-px flex-1 bg-border" />
                 </h2>
-                <div className="mt-5 grid items-start gap-6 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                  <div className="mx-auto w-full max-w-60 sm:mx-0 sm:max-w-96">
+                {/* On phones a small cover beside the details, so the text is not a screen away. */}
+                <div className="mt-5 grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:gap-6">
+                  <div className="w-full sm:max-w-96">
                     {__ELIB_ADMIN__ && full ? (
                       <BookAdminActionsSlot book={full} index={index.data} placement="cover" />
                     ) : (
@@ -391,63 +420,47 @@ export function BookPage() {
               </div>
             </div>
 
-            {full ? (
-              <>
-                {navSections.length > 1 ? (
-                  <nav
-                    aria-label="In questa pagina"
-                    className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm"
-                  >
-                    <span className="text-muted-foreground">In questa pagina:</span>
-                    {navSections.map((s) => (
-                      <a
-                        key={s.id}
-                        href={`#${s.id}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          scrollToSection(s.id);
-                        }}
-                        className="font-medium text-brand underline-offset-4 hover:underline"
-                      >
-                        {s.title}
-                      </a>
-                    ))}
-                  </nav>
-                ) : null}
-
-                <div className="mt-6 flex flex-col gap-6">
-                  {full.notesHtml || __ELIB_ADMIN__ ? <NotesBlock html={full.notesHtml} /> : null}
-                  {full.summary ? <BookChaptersSection summary={full.summary} /> : null}
-                  <BookHighlightsSection highlights={highlights} />
-                </div>
-
-                {study ? (
-                  <section aria-labelledby={study.id} className="mt-14">
-                    <h2
-                      id={study.id}
-                      tabIndex={-1}
-                      className="flex scroll-mt-6 items-center gap-4 text-3xl font-medium tracking-tight outline-none sm:text-[2.125rem]"
-                    >
-                      {study.title}
-                      <span aria-hidden className="h-px flex-1 bg-border" />
-                    </h2>
-                    <div
-                      className="prose-book mt-6"
-                      // Sanitized at build time (raw HTML in the Markdown is escaped).
-                      dangerouslySetInnerHTML={{ __html: demoteHeadings(study.html) }}
+            {/* The reading column: boxes and notes no wider than a comfortable line of text needs. */}
+            <div className="max-w-4xl">
+              {full ? (
+                <>
+                  <div className="mt-12 flex flex-col gap-6">
+                    {full.notesHtml || __ELIB_ADMIN__ ? <NotesBlock html={full.notesHtml} /> : null}
+                    {full.summary ? <BookChaptersSection summary={full.summary} /> : null}
+                    <BookHighlightsSection
+                      highlights={highlights}
+                      chapterTitles={full.summary?.chapters.map((chapter) => chapter.title)}
                     />
-                  </section>
-                ) : null}
-              </>
-            ) : null}
+                  </div>
 
-            {noteItem ? (
-              <NoteThread
-                item={noteItem}
-                noun="questo libro"
-                className="mt-14 border-t border-border pt-10"
-              />
-            ) : null}
+                  {study ? (
+                    <section aria-labelledby={study.id} className="mt-14">
+                      <h2
+                        id={study.id}
+                        tabIndex={-1}
+                        className="flex scroll-mt-6 items-center gap-4 text-3xl font-medium tracking-tight outline-none sm:scroll-mt-16 sm:text-[2.125rem]"
+                      >
+                        {study.title}
+                        <span aria-hidden className="h-px flex-1 bg-border" />
+                      </h2>
+                      <div
+                        className="prose-book mt-6"
+                        // Sanitized at build time (raw HTML in the Markdown is escaped).
+                        dangerouslySetInnerHTML={{ __html: demoteHeadings(study.html) }}
+                      />
+                    </section>
+                  ) : null}
+                </>
+              ) : null}
+
+              {noteItem ? (
+                <NoteThread
+                  item={noteItem}
+                  noun="questo libro"
+                  className="mt-14 border-t border-border pt-10"
+                />
+              ) : null}
+            </div>
           </>
         )}
       </article>

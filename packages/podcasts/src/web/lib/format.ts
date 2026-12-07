@@ -59,10 +59,10 @@ export function formatConversationDate(iso: string): string {
     : formatInstant(iso, "dateTime");
 }
 
-/** ISO datetime → "Novembre 2026" (viewer's time zone). */
-export function formatMonth(iso: string): string {
-  const text = formatInstant(iso, "month");
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** Heading of a group of the list: "Aggiunti a novembre 2026", "Aggiunti ad aprile 2026". */
+export function formatAddedHeading(iso: string): string {
+  const month = formatInstant(iso, "month");
+  return `Aggiunti ${month.startsWith("a") ? "ad" : "a"} ${month}`;
 }
 
 /** Key grouping instants by month in the viewer's time zone, e.g. "2026-11". */

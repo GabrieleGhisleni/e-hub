@@ -19,14 +19,13 @@ export function StatusDot({ status, className }: { status: BookStatus; className
   );
 }
 
+/** Shape of the status pill, shared by the static badge and the menu of who can edit. */
+export const STATUS_PILL =
+  "inline-flex h-7 items-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-medium";
+
 export function StatusBadge({ status, className }: { status: BookStatus; className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex h-7 items-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-medium",
-        className,
-      )}
-    >
+    <span className={cn(STATUS_PILL, className)}>
       <StatusDot status={status} />
       {STATUS_LABELS[status]}
     </span>

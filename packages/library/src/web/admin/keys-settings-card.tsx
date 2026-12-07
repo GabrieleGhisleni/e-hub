@@ -1,5 +1,5 @@
 import { Loader2Icon } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import type { SettingsResponse } from "@shared/settings";
 import { Alert, AlertDescription } from "@ehub/ui/components/alert";
 import { Button } from "@ehub/ui/components/button";
@@ -8,33 +8,47 @@ import { Label } from "@ehub/ui/components/label";
 import { adminApi } from "./api";
 import { friendlyMessage } from "./lib/errors";
 
+/** A labelled field: the label above, the help text (and the optional action) below, as in the other settings cards. */
 function Field({
   id,
   label,
   hint,
+  action,
   children,
 }: {
   id: string;
   label: string;
   hint?: string;
-  children: React.ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint || action ? (
+        <div className="flex items-center justify-between gap-3">
+          {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : <span />}
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Group({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+/** A sub-group of the card: a serif heading (smaller than the card title), a help line, then its fields. */
+function Group({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  const titleId = useId();
   return (
-    <fieldset className="flex flex-col gap-3 rounded-md border border-border/70 p-4">
-      <legend className="px-1 text-sm font-medium">{title}</legend>
-      <p className="-mt-1 text-xs text-muted-foreground">{description}</p>
+    <div role="group" aria-labelledby={titleId} className="flex flex-col gap-4 border-t border-border pt-6 first:border-t-0 first:pt-0">
+      <div className="flex flex-col gap-1">
+        <h3 id={titleId} className="font-serif text-base font-medium">
+          {title}
+        </h3>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
       {children}
-    </fieldset>
+    </div>
   );
 }
 
@@ -111,16 +125,26 @@ export function KeysSettingsCard() {
       </p>
       {!state && !error ? <Loader2Icon className="animate-spin text-muted-foreground" aria-label="Caricamento" /> : null}
       {state ? (
-        <form onSubmit={save} className="flex max-w-md flex-col gap-4">
+        <form onSubmit={save} className="flex w-full max-w-md flex-col gap-6">
           <Group
             title="Chat AI e riassunti"
             description="Serve alla chat su libri, esplorazioni ed episodi (anche per salvare note) e ai riassunti dei libri. Qualsiasi servizio compatibile OpenAI."
           >
-          <Field id="ai-base-url" label="Indirizzo del servizio" hint="Ad esempio https://…/v1. Vuoto = router predefinito.">
-            <Input id="ai-base-url" type="url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://…/v1" />
-          </Field>
-          <Field id="ai-key" label="Chiave API" hint={keyHint(state.ai.hasKey, state.ai.source)}>
-            <div className="flex gap-2">
+            <Field id="ai-base-url" label="Indirizzo del servizio" hint="Ad esempio https://…/v1. Vuoto = router predefinito.">
+              <Input id="ai-base-url" type="url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://…/v1" />
+            </Field>
+            <Field
+              id="ai-key"
+              label="Chiave API"
+              hint={keyHint(state.ai.hasKey, state.ai.source)}
+              action={
+                state.ai.source === "personal" ? (
+                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void clear("apiKey")}>
+                    Rimuovi
+                  </Button>
+                ) : null
+              }
+            >
               <Input
                 id="ai-key"
                 type="password"
@@ -129,23 +153,27 @@ export function KeysSettingsCard() {
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={state.ai.hasKey ? "••••••••" : ""}
               />
-              {state.ai.source === "personal" ? (
-                <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void clear("apiKey")}>
-                  Rimuovi
-                </Button>
-              ) : null}
-            </div>
-          </Field>
-          <Field id="ai-model" label="Modello" hint="Vuoto = predefinito («smart»).">
-            <Input id="ai-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder="smart" />
-          </Field>
+            </Field>
+            <Field id="ai-model" label="Modello" hint="Vuoto = predefinito («smart»).">
+              <Input id="ai-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder="smart" />
+            </Field>
           </Group>
           <Group
             title="Trascrizioni podcast"
             description="Serve a trascrivere gli episodi dei podcast con Groq. Senza chiave le trascrizioni non partono."
           >
-          <Field id="groq-key" label="Chiave Groq" hint={keyHint(state.groq.hasKey, state.groq.source)}>
-            <div className="flex gap-2">
+            <Field
+              id="groq-key"
+              label="Chiave Groq"
+              hint={keyHint(state.groq.hasKey, state.groq.source)}
+              action={
+                state.groq.source === "personal" ? (
+                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void clear("groqApiKey")}>
+                    Rimuovi
+                  </Button>
+                ) : null
+              }
+            >
               <Input
                 id="groq-key"
                 type="password"
@@ -154,13 +182,7 @@ export function KeysSettingsCard() {
                 onChange={(e) => setGroqKey(e.target.value)}
                 placeholder={state.groq.hasKey ? "••••••••" : ""}
               />
-              {state.groq.source === "personal" ? (
-                <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void clear("groqApiKey")}>
-                  Rimuovi
-                </Button>
-              ) : null}
-            </div>
-          </Field>
+            </Field>
           </Group>
           {error ? (
             <Alert variant="destructive">

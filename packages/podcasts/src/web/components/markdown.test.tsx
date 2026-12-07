@@ -43,6 +43,20 @@ describe("Markdown timestamps", () => {
     expect(container.querySelector("pre")).toHaveTextContent("[00:30:00] inside a code block");
   });
 
+  it("renders a range as one chip that jumps to its start", () => {
+    const { container } = render(
+      <Markdown timestampVideoId="abcdefghijk">
+        {"Esempio [1:43:15–1:44:30] e [48:00-49:05]; non valido [48:00–49:99]."}
+      </Markdown>,
+    );
+    expect(links(container)).toEqual([
+      ["[1:43:15–1:44:30]", "https://www.youtube.com/watch?v=abcdefghijk&t=6195s"],
+      ["[48:00-49:05]", "https://www.youtube.com/watch?v=abcdefghijk&t=2880s"],
+    ]);
+    expect(container.querySelectorAll("a.timestamp-link")).toHaveLength(2);
+    expect(container).toHaveTextContent("non valido [48:00–49:99].");
+  });
+
   it("keeps timestamps as plain text without a video id (feed timebase / no video)", () => {
     const { container } = render(<Markdown>{NOTES}</Markdown>);
     expect(links(container)).toEqual([["00:10:00", "https://example.com/x"]]);

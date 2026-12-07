@@ -86,7 +86,7 @@ export function ZlibrarySettingsCard() {
   } else if (!status) {
     body = <Loader2Icon className="animate-spin text-muted-foreground" aria-label="Caricamento" />;
   } else if (!status.configured) {
-    body = <ZlibraryConnectForm onConnect={connect} busy={connecting} error={connectError} />;
+    body = <ZlibraryConnectForm variant="settings" onConnect={connect} busy={connecting} error={connectError} />;
   } else {
     body = (
       <div className="flex flex-col gap-3">
@@ -105,7 +105,7 @@ export function ZlibrarySettingsCard() {
           </Alert>
         ) : null}
         {changing ? (
-          <ZlibraryConnectForm onConnect={connect} busy={connecting} error={connectError} />
+          <ZlibraryConnectForm variant="settings" onConnect={connect} busy={connecting} error={connectError} />
         ) : null}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setChanging((v) => !v)}>
@@ -119,10 +119,11 @@ export function ZlibrarySettingsCard() {
     );
   }
 
+  // Same width as the connect form above (max-w-md), left-aligned like the rest of the page.
   const domainForm = (
-    <form onSubmit={saveDomain} className="mt-5 flex max-w-md flex-col gap-1.5 border-t border-border pt-4">
-      <Label htmlFor="zlibrary-domain">Dominio</Label>
-      <div className="flex gap-2">
+    <form onSubmit={saveDomain} className="mt-5 flex w-full max-w-md flex-col gap-3 border-t border-border pt-5">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="zlibrary-domain">Dominio</Label>
         <Input
           id="zlibrary-domain"
           type="url"
@@ -130,14 +131,14 @@ export function ZlibrarySettingsCard() {
           onChange={(e) => setDomain(e.target.value)}
           placeholder={defaultDomain || "https://z-lib.sk"}
         />
-        <Button type="submit" variant="outline" disabled={domainBusy}>
-          Salva
-        </Button>
+        <p className="text-xs text-muted-foreground" role="status">
+          {domainMessage ??
+            `Il dominio cambia spesso: se la ricerca non risponde, mettine uno nuovo (ad esempio https://z-lib.sk). Vuoto = ${defaultDomain || "predefinito"}. L'accesso resta valido.`}
+        </p>
       </div>
-      <p className="text-xs text-muted-foreground" role="status">
-        {domainMessage ??
-          `Il dominio cambia spesso: se la ricerca non risponde, mettine uno nuovo (ad esempio https://z-lib.sk). Vuoto = ${defaultDomain || "predefinito"}. L'accesso resta valido.`}
-      </p>
+      <Button type="submit" variant="outline" className="self-start" disabled={domainBusy}>
+        Salva
+      </Button>
     </form>
   );
 

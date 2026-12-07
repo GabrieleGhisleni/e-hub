@@ -1,4 +1,4 @@
-import { BookOpenIcon, CheckSquareIcon, CompassIcon } from "lucide-react";
+import { BookOpenIcon, CheckSquareIcon, CompassIcon, XIcon } from "lucide-react";
 import type React from "react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -14,6 +14,7 @@ import {
   SearchField,
   SearchToolbar,
   SidePanelLayout,
+  cn,
   moveInOrder,
   useDragReorder,
   useManualOrder,
@@ -31,7 +32,7 @@ import { ExploreErrorBanner, MessageState } from "./status.tsx";
 import { type ExploreStore, exploreStore, useExploreMeta, useExplorations } from "./store.ts";
 
 /** Sources shown per card before the rest is folded into "e altri N". */
-const SOURCES_PREVIEW = 4;
+const SOURCES_PREVIEW = 3;
 
 function ExplorationCard({
   exploration,
@@ -45,20 +46,77 @@ function ExplorationCard({
   exploration: Exploration;
   cover?: SourceCover;
   privateCover: boolean;
-  /** Local dev: a checkbox to pick explorations for the Kobo. */
+  /** Selection mode (local dev): the card picks the exploration instead of opening it. */
   selection?: { checked: boolean; onChange: (checked: boolean) => void };
 }) {
   const shown = exploration.sources.slice(0, SOURCES_PREVIEW);
   const first = shown[0];
   const summary = exploration.summary ?? exploration.synthesis?.body;
   const hidden = exploration.sources.length - shown.length;
+  const body = (
+    <>
+      <div className="flex items-start border-r border-border/70 bg-linear-to-br from-brand-soft via-muted to-card p-3 sm:p-4">
+        <div className="w-24">
+          {first && Cover ? (
+            <Cover source={first} explorationId={exploration.id} privateCover={privateCover} />
+          ) : (
+            <div className="flex aspect-[2/3] items-center justify-center rounded-md border border-border bg-card/70 text-muted-foreground" aria-hidden>
+              <BookOpenIcon className="size-6" />
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="min-w-0 p-3 sm:px-5 sm:py-4">
+        <div className={cn("flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground", selection && "pr-7")}>
+          <Badge variant={exploration.status === "open" ? "secondary" : "outline"}>
+            {STATUS_LABELS[exploration.status]}
+          </Badge>
+          <time dateTime={exploration.createdAt}>{formatDay(exploration.createdAt)}</time>
+          {exploration.tags && exploration.tags.length > 0 ? (
+            <ul aria-label="Tag" className="flex flex-wrap gap-1.5">
+              {exploration.tags.map((tag) => (
+                <li key={tag}>
+                  <Badge variant="outline">{tag}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        <h2 className="mt-1.5 font-serif text-lg leading-snug font-medium tracking-tight group-hover:text-brand sm:text-xl">
+          {exploration.title}
+        </h2>
+        <p className="line-clamp-2 text-sm text-foreground/80 italic">{exploration.question}</p>
+
+        {exploration.sources.length > 0 ? (
+          <ul className="mt-2 flex flex-col gap-0.5 text-sm">
+            {shown.map((source) => (
+              // Phones: one flowing sentence. Wider: the title truncates and the verdict stays whole.
+              <li key={source.id} className="min-w-0 break-words sm:flex sm:gap-x-2">
+                <span className="font-medium sm:min-w-0 sm:truncate">{source.title}</span>{" "}
+                <span className="text-muted-foreground sm:shrink-0">· {formatVerdict(source.verdict)}</span>
+              </li>
+            ))}
+            {hidden > 0 ? <li className="text-muted-foreground">e altri {hidden}</li> : null}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">Nessuna fonte ancora.</p>
+        )}
+
+        {summary ? (
+          <p className="mt-2 line-clamp-2 text-sm text-foreground/75">{summary}</p>
+        ) : null}
+      </div>
+    </>
+  );
+  const frame =
+    "grid h-full grid-cols-[auto_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card shadow-xs transition-colors";
   return (
     <li
       className="relative rounded-xl transition-opacity data-[dragging]:opacity-40 data-[drop-target]:outline-2 data-[drop-target]:outline-offset-4 data-[drop-target]:outline-brand"
       {...dragProps}
     >
       {selection && DevKoboSelectBox ? (
-        <div className="absolute top-4 right-4 z-10 sm:top-5 sm:right-5">
+        <div className="absolute top-3 right-3 z-10 sm:top-4 sm:right-4">
           <Suspense fallback={null}>
             <DevKoboSelectBox
               checked={selection.checked}
@@ -68,61 +126,29 @@ function ExplorationCard({
           </Suspense>
         </div>
       ) : null}
-      <Link
-        to={explorationHref(exploration.id)}
-        className="book-link group grid h-full grid-cols-[auto_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-card shadow-xs transition-colors hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
-      >
-        <div className="flex items-start border-r border-border/70 bg-linear-to-br from-brand-soft via-muted to-card p-3 sm:p-5">
-          <div className="w-24 sm:w-32 xl:w-40">
-            {first && Cover ? (
-              <Cover source={first} explorationId={exploration.id} privateCover={privateCover} />
-            ) : (
-              <div className="flex aspect-[2/3] items-center justify-center rounded-md border border-border bg-card/70 text-muted-foreground" aria-hidden>
-                <BookOpenIcon className="size-8" />
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="min-w-0 p-3 sm:p-6">
-          <div className={`flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:text-sm ${selection ? "pr-7" : ""}`}>
-            <Badge variant={exploration.status === "open" ? "secondary" : "outline"}>
-              {STATUS_LABELS[exploration.status]}
-            </Badge>
-            <time dateTime={exploration.createdAt}>{formatDay(exploration.createdAt)}</time>
-          </div>
-          {exploration.tags && exploration.tags.length > 0 ? (
-            <ul aria-label="Tag" className="mt-3 flex flex-wrap gap-1.5">
-              {exploration.tags.map((tag) => (
-                <li key={tag}>
-                  <Badge variant="outline">{tag}</Badge>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <h2 className="mt-3 font-serif text-xl leading-tight font-medium tracking-tight group-hover:text-brand sm:text-2xl">
-            {exploration.title}
-          </h2>
-          <p className="mt-2 text-[0.9375rem] text-foreground/80 italic">{exploration.question}</p>
-
-          {exploration.sources.length > 0 ? (
-            <ul className="mt-4 flex flex-col gap-1.5 text-sm">
-              {shown.map((source) => (
-                <li key={source.id} className="flex min-w-0 flex-wrap gap-x-2">
-                  <span className="min-w-0 font-medium break-words">{source.title}</span>
-                  <span className="text-muted-foreground">· {formatVerdict(source.verdict)}</span>
-                </li>
-              ))}
-              {hidden > 0 ? <li className="text-muted-foreground">e altri {hidden}</li> : null}
-            </ul>
-          ) : (
-            <p className="mt-4 text-sm text-muted-foreground">Nessuna fonte ancora.</p>
+      {selection ? (
+        // The checkbox is the control (keyboard, screen readers); clicking the card is a shortcut to it.
+        <div
+          className={cn(
+            frame,
+            "cursor-pointer",
+            selection.checked ? "border-brand ring-1 ring-brand" : "border-border hover:border-brand/40",
           )}
-
-          {summary ? (
-            <p className="mt-4 line-clamp-3 text-sm text-foreground/75">{summary}</p>
-          ) : null}
+          onClick={() => selection.onChange(!selection.checked)}
+        >
+          {body}
         </div>
-      </Link>
+      ) : (
+        <Link
+          to={explorationHref(exploration.id)}
+          className={cn(
+            frame,
+            "book-link group border-border hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
+          )}
+        >
+          {body}
+        </Link>
+      )}
     </li>
   );
 }
@@ -144,6 +170,7 @@ export function ExplorationListPage({
   const [status, setStatus] = useState<Exploration["status"] | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [selecting, setSelecting] = useState(false);
   const tags = useMemo(
     () => [...new Set(all.flatMap((e) => e.tags ?? []))].sort((a, b) => a.localeCompare(b, "it")),
     [all],
@@ -175,6 +202,11 @@ export function ExplorationListPage({
   if (status) chips.push({ key: "status", label: STATUS_LABELS[status], onRemove: () => setStatus(null) });
   if (tagFilter) chips.push({ key: "tag", label: tagFilter, onRemove: () => setTagFilter(null) });
   const kobo = devTools && DevKoboButton !== null && !meta.readOnly;
+  const inSelection = kobo && selecting;
+  const endSelection = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
   const toggle = (id: string, on: boolean) =>
     setSelected((current) => {
       const next = new Set(current);
@@ -182,8 +214,9 @@ export function ExplorationListPage({
       else next.delete(id);
       return next;
     });
-  const { itemProps } = useDragReorder((id, target) =>
-    setOrder(moveInOrder(visible.map((e) => e.id), ordered.map((e) => e.id), id, target)),
+  const { itemProps } = useDragReorder(
+    (id, target) => setOrder(moveInOrder(visible.map((e) => e.id), ordered.map((e) => e.id), id, target)),
+    !inSelection,
   );
   const allVisibleSelected = visible.length > 0 && visible.every((e) => selected.has(e.id));
 
@@ -194,8 +227,8 @@ export function ExplorationListPage({
   return (
     <Container className="pb-16">
       <SidePanelLayout
-        header={() => (
-          <PageHeader title="Esplorazioni" description="Domande poste ai libri." />
+        header={(stacked) => (
+          <PageHeader compact stacked={stacked} title="Esplorazioni" description="Domande poste ai libri." />
         )}
         description="Filtra le esplorazioni per stato o tag."
         headerAction={<ClearFiltersButton disabled={chips.length === 0} onClick={clear} />}
@@ -248,40 +281,45 @@ export function ExplorationListPage({
           chips={chips}
           onClear={clear}
           actions={
-            devTools ? (
+            !devTools ? undefined : inSelection && DevKoboButton ? (
               <>
-                {kobo && DevKoboButton ? (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={visible.length === 0}
-                      onClick={() => setSelected((current) => {
-                        const next = new Set(current);
-                        for (const exploration of visible) {
-                          if (allVisibleSelected) next.delete(exploration.id);
-                          else next.add(exploration.id);
-                        }
-                        return next;
-                      })}
-                    >
-                      <CheckSquareIcon aria-hidden />
-                      {allVisibleSelected ? "Deseleziona le visibili" : "Seleziona le visibili"}
-                    </Button>
-                    <Suspense fallback={null}>
-                      <DevKoboButton
-                        ids={[...selected]}
-                        store={store}
-                        label={selected.size > 0 ? `Aggiungi alla libreria (${selected.size})` : "Aggiungi alla libreria"}
-                      />
-                    </Suspense>
-                  </>
+                <span className="mr-1 text-sm text-muted-foreground tabular-nums" aria-live="polite">
+                  {selected.size === 1 ? "1 selezionata" : `${selected.size} selezionate`}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={visible.length === 0}
+                  onClick={() => setSelected((current) => {
+                    const next = new Set(current);
+                    for (const exploration of visible) {
+                      if (allVisibleSelected) next.delete(exploration.id);
+                      else next.add(exploration.id);
+                    }
+                    return next;
+                  })}
+                >
+                  {allVisibleSelected ? "Deseleziona le visibili" : "Seleziona le visibili"}
+                </Button>
+                <Suspense fallback={null}>
+                  <DevKoboButton ids={[...selected]} store={store} variant="default" />
+                </Suspense>
+                <Button size="sm" variant="ghost" onClick={endSelection}>
+                  <XIcon aria-hidden /> Annulla
+                </Button>
+              </>
+            ) : (
+              <>
+                {kobo ? (
+                  <Button size="sm" variant="ghost" disabled={all.length === 0} onClick={() => setSelecting(true)}>
+                    <CheckSquareIcon aria-hidden /> Seleziona
+                  </Button>
                 ) : null}
                 {DevExplorationNewLink ? (
                   <Suspense fallback={null}><DevExplorationNewLink /></Suspense>
                 ) : null}
               </>
-            ) : undefined
+            )
           }
         />
 
@@ -304,7 +342,7 @@ export function ExplorationListPage({
                 dragProps={itemProps(exploration.id) as React.HTMLAttributes<HTMLLIElement>}
                 cover={cover}
                 privateCover={!meta.readOnly && devTools}
-                selection={kobo ? {
+                selection={inSelection ? {
                   checked: selected.has(exploration.id),
                   onChange: (on) => toggle(exploration.id, on),
                 } : undefined}

@@ -11,6 +11,16 @@ describe("parseTimestamp", () => {
     expect(parseTimestamp("[75:30]")).toBe(4530);
   });
 
+  it("starts a range ([start–end] or [start-end]) at its first time", () => {
+    expect(parseTimestamp("[48:00–49:05]")).toBe(2880);
+    expect(parseTimestamp("[1:43:15–1:44:30]")).toBe(6195);
+    expect(parseTimestamp("[52:52-54:08]")).toBe(3172);
+    expect(parseTimestamp("[59:30 – 1:02:00]")).toBe(3570);
+    expect(parseTimestamp("[48:00–49:75]")).toBeUndefined();
+    expect(parseTimestamp("[48:61–49:05]")).toBeUndefined();
+    expect(parseTimestamp("[48:00–]")).toBeUndefined();
+  });
+
   it("rejects out-of-range or malformed values", () => {
     expect(parseTimestamp("[01:60:00]")).toBeUndefined();
     expect(parseTimestamp("[01:00:60]")).toBeUndefined();

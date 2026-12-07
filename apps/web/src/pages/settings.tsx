@@ -1,5 +1,5 @@
 import { KeyRound, LogOut } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EreaderSettingsSlot, KeysSettingsSlot, ServicesHealthSlot, ZlibrarySettingsSlot } from "@ehub/library/web";
 import { Container, PageHeader, ThemeToggle } from "@ehub/ui";
 import { Button } from "@ehub/ui/components/button";
@@ -62,13 +62,20 @@ function AccountSection() {
 
 /** App-wide settings: appearance, account, linked services. */
 export function SettingsPage() {
+  useEffect(() => {
+    document.title = "Impostazioni · e-hub";
+    return () => {
+      document.title = "e-hub";
+    };
+  }, []);
+
   return (
     <Container className="pb-16">
       <div className="mx-auto w-full max-w-3xl">
         <PageHeader eyebrow="e-hub" title="Impostazioni" description="Aspetto, account e servizi collegati." className="pt-8 pb-0" />
         <div className="mt-8 flex flex-col gap-6">
           <Section id="settings-theme" title="Aspetto" hint="Tema chiaro, scuro o quello del sistema.">
-            <ThemeToggle />
+            <ThemeToggle labels />
           </Section>
           <Section id="settings-account" title="Account">
             <AccountSection />

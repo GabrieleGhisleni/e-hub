@@ -3,9 +3,9 @@ import { Outlet, useLocation, useNavigationType } from "react-router";
 import { Container } from "@ehub/ui";
 import { DevSlot } from "@podcasts/dev-slot";
 
-export const SITE_NAME = "e-podcasts";
+export const SITE_NAME = "e-hub";
 
-/** Sets `document.title` ("<title> · e-podcasts", or just the site name). */
+/** Sets `document.title` ("<title> · e-hub", or just the site name). */
 export function useDocumentTitle(title?: string) {
   useEffect(() => {
     document.title = title ? `${title} · ${SITE_NAME}` : SITE_NAME;

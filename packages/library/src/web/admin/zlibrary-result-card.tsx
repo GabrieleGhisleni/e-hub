@@ -1,5 +1,5 @@
 /**
- * One Z-Library result: cover, metadata and the two actions ("Biblioteca" stages the file for the upload form,
+ * One Z-Library result: cover, metadata and the two actions ("Libreria" stages the file for the upload form,
  * "Esplorazione" adds the EPUB to an exploration). Only EPUB results can be used.
  */
 import { ArrowRightIcon, BookOpenIcon, CheckIcon, LibraryIcon, Loader2Icon } from "lucide-react";
@@ -155,12 +155,12 @@ export function ZlibraryResultCard({
                 onClick={onStage}
                 title={
                   kindle
-                    ? "Aggiungi alla biblioteca: verrà inviato al Kindle"
-                    : "Aggiungi alla biblioteca: verrà convertito in KEPUB e caricato sul Kobo"
+                    ? "Aggiungi alla libreria: verrà inviato al Kindle"
+                    : "Aggiungi alla libreria: verrà convertito in KEPUB e caricato sul Kobo"
                 }
               >
                 {busy === "stage" ? <Loader2Icon className="animate-spin" /> : <LibraryIcon />}
-                Biblioteca
+                Libreria
               </Button>
               <ExploreMenu
                 disabled={!epub || anyBusy}

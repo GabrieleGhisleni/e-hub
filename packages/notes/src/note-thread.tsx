@@ -80,9 +80,11 @@ export function NoteThread({
   return (
     <section
       id={NOTES_SECTION_ID}
+      tabIndex={-1}
       aria-labelledby={headingId}
       data-module="notes"
-      className={cn("scroll-mt-24", className)}
+      // Wide pages too: the cards stay about as wide as their text (see NOTE_READING_PROSE).
+      className={cn("max-w-4xl scroll-mt-24 outline-none", className)}
     >
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>

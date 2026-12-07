@@ -355,7 +355,7 @@ function UploadForm({ upload, onCancel }: { upload: UploadResponse; onCancel: ()
                 Riprova
               </>
             ) : (
-              "Aggiungi alla biblioteca"
+              "Aggiungi alla libreria"
             )}
           </Button>
         )}

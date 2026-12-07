@@ -41,7 +41,7 @@ export function BookSummarySection({ summary, action }: { summary: BookSummaryDa
         <h2
           id={SUMMARY_SECTION_ID}
           tabIndex={-1}
-          className="flex min-w-24 flex-1 scroll-mt-6 items-center gap-4 text-2xl font-medium tracking-tight outline-none sm:text-3xl"
+          className="flex min-w-24 flex-1 scroll-mt-6 items-center gap-4 text-2xl font-medium tracking-tight outline-none sm:scroll-mt-16 sm:text-3xl"
         >
           {SUMMARY_SECTION_TITLE}
           <span aria-hidden className="h-px flex-1 bg-border" />
@@ -114,7 +114,7 @@ export function BookChaptersSection({ summary }: { summary: BookSummaryData }) {
                   className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
                 />
               </summary>
-              <div className="prose-book prose-book--compact max-w-none pb-5 wrap-break-word sm:pl-10">
+              <div className="prose-book prose-book--compact pb-5 wrap-break-word sm:pl-10">
                 <p className="whitespace-pre-line">{chapter.text}</p>
               </div>
             </details>

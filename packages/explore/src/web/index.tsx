@@ -28,6 +28,7 @@ export {
   useExplorations,
 } from "./store.ts";
 export { formatVerdict, VERDICT_LABELS } from "../labels.ts";
+export { explorationHref } from "./format.ts";
 
 /**
  * The explorations module's routes, spread into the shell's router. `explore/new` exists only in the dev server

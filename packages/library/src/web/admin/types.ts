@@ -17,10 +17,10 @@ export interface LibraryAdminBarProps {
   visibleBooks: readonly BookCard[];
 }
 
-/** Rendered in the book page header, next to the title. */
+/** Rendered in the book page: header buttons, status pill, cover, "Sintesi" heading. */
 export interface BookAdminActionsProps {
   book: BookDetail;
-  placement: "toolbar" | "cover" | "summary";
+  placement: "toolbar" | "status" | "cover" | "summary";
   /** The loaded index (topics for pickers), or undefined if it has not loaded (yet). */
   index: SiteIndex | undefined;
 }

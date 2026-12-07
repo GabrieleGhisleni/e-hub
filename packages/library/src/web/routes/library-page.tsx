@@ -114,7 +114,7 @@ export function LibraryPage() {
     };
   }, [books, query.topic]);
 
-  const heading = query.topic ? topicLabel(index, query.topic) : "Biblioteca";
+  const heading = query.topic ? topicLabel(index, query.topic) : "Libreria";
   useDocumentTitle(query.topic ? heading : null);
   const librarySearch = libraryQueryString({ ...urlQuery, q: text });
   const filtered = hasActiveFilters(query);
@@ -151,7 +151,7 @@ export function LibraryPage() {
             }
           />
         )}
-        description="Filtra la biblioteca per argomento, stato e tag."
+        description="Filtra la libreria per argomento, stato e tag."
         headerAction={
           <ClearFiltersButton
             disabled={activeCount === 0}
@@ -184,36 +184,28 @@ export function LibraryPage() {
           }
         />
 
+        {/* The count shows only while filters narrow the list ("3 di 11 libri"); the admin toolbar shares the row. */}
         <ActiveFilters
-          summary={
-            index ? (
-              <>
-                {resultCountLabel(visible.length, index.books.length)}
-              </>
-            ) : (
-              " "
-            )
-          }
+          summary={index && filtered ? resultCountLabel(visible.length, index.books.length) : null}
           chips={index ? activeChips(index, query, commit) : []}
           onClear={() => commit(clearFilters(query))}
+          actions={
+            __ELIB_ADMIN__ && index ? (
+              <LibraryAdminBarSlot index={index} visibleBooks={visible} />
+            ) : undefined
+          }
         />
-
-        {__ELIB_ADMIN__ && index ? (
-          <div className="mb-8">
-            <LibraryAdminBarSlot index={index} visibleBooks={visible} />
-          </div>
-        ) : null}
 
         {state.status === "error" ? (
           <ErrorState
-            title="Impossibile caricare la biblioteca"
+            title="Impossibile caricare la libreria"
             error={state.error}
             onRetry={retry}
           />
         ) : !index ? (
           <BookGridSkeleton />
         ) : index.books.length === 0 ? (
-          <MessageState title="La biblioteca è ancora vuota">
+          <MessageState title="La libreria è ancora vuota">
             <p>Quando ci saranno dei libri, compariranno qui.</p>
           </MessageState>
         ) : visible.length === 0 ? (

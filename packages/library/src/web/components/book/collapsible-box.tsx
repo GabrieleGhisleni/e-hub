@@ -28,7 +28,7 @@ export function CollapsibleBox({
   return (
     <section aria-labelledby={id} className={cn("rounded-2xl border border-border bg-card", className)}>
       <div className="flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4">
-        <h2 id={id} tabIndex={-1} className="min-w-0 flex-1 scroll-mt-6 outline-none">
+        <h2 id={id} tabIndex={-1} className="min-w-0 flex-1 scroll-mt-6 outline-none sm:scroll-mt-16">
           <button
             type="button"
             aria-expanded={open}

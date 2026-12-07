@@ -37,6 +37,7 @@ vi.mock("@library/data/site-data.ts", () => ({
 }));
 
 const { BookPage } = await import("@library/routes/book-page.tsx");
+const { createMemoryNotesStore, setNotesStore } = await import("@ehub/notes");
 
 const ID = "eec5cpre";
 const SLUG = "libro-di-prova";
@@ -195,8 +196,9 @@ describe("book page: layout, chapters and highlights", () => {
   it("shows the highlights grouped by chapter, in order, with page and note", () => {
     const html = render(baseBook({ highlights }));
     expect(html.indexOf("Primo passo.")).toBeLessThan(html.indexOf("Terzo passo."));
-    expect(html.match(/aria-label="I"/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="II"');
+    expect(html.match(/aria-label="Capitolo I"/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Capitolo II"');
+    expect(html).toMatch(/<h3[^>]*>Capitolo II</);
     expect(html).toContain("p. 16");
     expect(html).toContain("Da rileggere");
   });
@@ -212,5 +214,36 @@ describe("book page: layout, chapters and highlights", () => {
     const without = render(baseBook({ description: "Testo dell'editore." }));
     expect(without).toContain('id="descrizione"');
     expect(without).not.toContain("Descrizione dell&#x27;editore");
+  });
+});
+
+describe("book page: header, status and navigation", () => {
+  const note = {
+    id: "11111111-1111-4111-8111-111111111111",
+    item: { module: "library" as const, id: ID, title: "Libro di prova", href: `/library/book/${ID}/${SLUG}` },
+    body: "Una mia nota.",
+    pinned: false,
+    createdAt: "2026-11-20T10:00:00.000Z",
+    updatedAt: "2026-11-20T10:00:00.000Z",
+  };
+
+  it("puts the navigation under the header, with my notes and their count", () => {
+    setNotesStore(createMemoryNotesStore([note]));
+    const html = render(baseBook({ notesHtml: "<p>Appunto.</p>" }));
+    const navAt = html.indexOf('aria-label="In questa pagina"');
+    expect(navAt).toBeGreaterThan(html.indexOf("<h1"));
+    expect(navAt).toBeLessThan(html.indexOf(">Scheda"));
+    const nav = html.slice(navAt, html.indexOf("</nav>", navAt));
+    expect(nav).toContain('href="#le-mie-note"');
+    expect(nav).toMatch(/Le mie note<span[^>]*>1<\/span>/);
+    expect(nav.indexOf('href="#appunti"')).toBeLessThan(nav.indexOf('href="#le-mie-note"'));
+    setNotesStore(createMemoryNotesStore());
+  });
+
+  it("keeps the status static for who cannot edit, and links back to the libreria", () => {
+    const html = render(baseBook({ status: "reading" }));
+    expect(html).toContain("In lettura");
+    expect(html).not.toContain("Stato di lettura");
+    expect(html).toContain("Torna alla libreria");
   });
 });

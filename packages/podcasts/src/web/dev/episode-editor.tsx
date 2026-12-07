@@ -47,10 +47,12 @@ export function EpisodeEditorDialog({
   episode,
   open,
   onOpenChange,
+  onCloseAutoFocus,
 }: {
   episode: Episode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   const { catalog } = useSiteData();
   const suggestions = useMemo(() => countTags(catalog.episodes), [catalog.episodes]);
@@ -134,7 +136,10 @@ export function EpisodeEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>Modifica episodio</DialogTitle>
           <DialogDescription>

@@ -21,17 +21,30 @@ export async function fetchPending(fetchImpl: typeof fetch = fetch): Promise<num
   }
 }
 
-export function KoboQueueStatus() {
+export interface KoboQueue {
+  /** Books waiting for the Kobo. */
+  pending: number;
+  busy: boolean;
+  /** Runs the sync now; the outcome is reported with a toast. */
+  syncNow: () => Promise<void>;
+}
+
+/**
+ * The Kobo queue, shared by the admin bar's inline button and its "…" menu. With `enabled` false (a Kindle user, or
+ * the reader not known yet) nothing is fetched.
+ */
+export function useKoboQueue(enabled: boolean): KoboQueue {
   const [pending, setPending] = useState(0);
   const [busy, setBusy] = useState(false);
   const refresh = useCallback(() => void fetchPending().then(setPending), []);
   useEffect(() => {
+    if (!enabled) return;
     refresh();
     const timer = window.setInterval(refresh, 60_000);
     return () => window.clearInterval(timer);
-  }, [refresh]);
+  }, [enabled, refresh]);
 
-  const syncNow = async () => {
+  const syncNow = useCallback(async () => {
     setBusy(true);
     try {
       const response = await fetch(SYNC_URL, { method: "POST" });
@@ -45,19 +58,28 @@ export function KoboQueueStatus() {
       setBusy(false);
       refresh();
     }
-  };
+  }, [refresh]);
 
+  return { pending, busy, syncNow };
+}
+
+/** The inline «Sincronizza ora» button with the count of waiting books (wide screens). */
+export function KoboQueueStatus({ queue }: { queue: KoboQueue }) {
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" role="status">
-      <Button variant="ghost" size="sm" onClick={syncNow} disabled={busy}>
-        <RefreshCwIcon className={busy ? "animate-spin" : undefined} />
+      <Button variant="ghost" size="sm" onClick={() => void queue.syncNow()} disabled={queue.busy}>
+        <RefreshCwIcon className={queue.busy ? "animate-spin" : undefined} />
         Sincronizza ora
-        {pending > 0 ? (
+        {queue.pending > 0 ? (
           <span
             className="rounded-full bg-primary px-1.5 text-[10px] font-medium text-primary-foreground"
-            aria-label={pending === 1 ? "1 libro in attesa del Kobo" : `${pending} libri in attesa del Kobo`}
+            aria-label={
+              queue.pending === 1
+                ? "1 libro in attesa del Kobo"
+                : `${queue.pending} libri in attesa del Kobo`
+            }
           >
-            {pending}
+            {queue.pending}
           </span>
         ) : null}
       </Button>

@@ -52,16 +52,10 @@ export function ServicesHealthCard() {
 
   return (
     <section className="rounded-lg border border-border p-5" aria-labelledby="settings-health">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="settings-health" className="font-serif text-lg font-medium">
-          Stato dei servizi
-        </h2>
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => void check()}>
-          {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <RefreshCwIcon aria-hidden />}
-          Ricontrolla
-        </Button>
-      </div>
-      <p className="mt-1 mb-3 text-sm text-muted-foreground">
+      <h2 id="settings-health" className="font-serif text-lg font-medium">
+        Stato dei servizi
+      </h2>
+      <p className="mt-1 mb-4 text-sm text-muted-foreground">
         Backend, database, AI e Z-Library: se qualcosa non va, qui c&apos;è il motivo.
       </p>
       {error ? (
@@ -69,19 +63,23 @@ export function ServicesHealthCard() {
           <AlertDescription>Backend non raggiungibile: {error}</AlertDescription>
         </Alert>
       ) : health ? (
-        <>
-          <ul className="divide-y divide-border">
-            {health.checks.map((item) => (
-              <Row key={item.id} check={item} />
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Controllato alle {new Date(health.checkedAt).toLocaleTimeString("it-IT")}
-          </p>
-        </>
+        <ul className="divide-y divide-border">
+          {health.checks.map((item) => (
+            <Row key={item.id} check={item} />
+          ))}
+        </ul>
       ) : (
         <Loader2Icon className="animate-spin text-muted-foreground" aria-label="Caricamento" />
       )}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          {health ? `Controllato alle ${new Date(health.checkedAt).toLocaleTimeString("it-IT")}` : null}
+        </p>
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => void check()}>
+          {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <RefreshCwIcon aria-hidden />}
+          Ricontrolla
+        </Button>
+      </div>
     </section>
   );
 }

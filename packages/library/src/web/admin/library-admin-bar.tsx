@@ -1,13 +1,17 @@
 /**
- * Admin bar above the library grid: add book (from an EPUB file or from Z-Library), topics, and selection mode with bulk edit.
+ * Admin bar of the library list, on the same row as the result count: add book (from an EPUB file or from Z-Library),
+ * topics, and selection mode with bulk edit. Below `sm` (phones) the secondary actions — Kobo sync, select, topics —
+ * move into a "…" menu, so the row stays on one line and the first cover stays above the fold.
  */
 import {
   CheckSquareIcon,
+  EllipsisIcon,
   FolderTreeIcon,
   FileUpIcon,
   LibraryBigIcon,
   PencilLineIcon,
   PlusIcon,
+  RefreshCwIcon,
   XIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -17,17 +21,22 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@ehub/ui/components/dropdown-menu";
+import { useMediaQuery } from "@library/hooks/use-media-query";
 import { useLibrarySelection } from "@library/selection";
 import { BulkEditDialog } from "./bulk-edit-dialog";
 import { useEreader } from "./ereader";
-import { KoboQueueStatus } from "./kobo-queue-status";
+import { KoboQueueStatus, useKoboQueue } from "./kobo-queue-status";
 import { ZlibrarySearchSheet } from "./zlibrary-search-sheet";
 import { collectTags } from "./lib/tags";
 import { ADMIN_BUNDLE_MARKER } from "./marker";
 import type { LibraryAdminBarProps } from "./types";
 import { libraryPath } from "@library/lib/paths";
+
+/** Tailwind's `sm`: from here the secondary actions sit in the row, below it they go into the "…" menu. */
+const WIDE_SCREEN = "(min-width: 40rem)";
 
 export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
   const selection = useLibrarySelection();
@@ -35,6 +44,9 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
   const [bulkOpen, setBulkOpen] = useState(false);
   const [zlibraryOpen, setZlibraryOpen] = useState(false);
   const ereader = useEreader();
+  const kobo = ereader === "kobo";
+  const queue = useKoboQueue(kobo);
+  const wide = useMediaQuery(WIDE_SCREEN, true);
   const count = selection.selectedIds.size;
   const selectedBooks = useMemo(
     () => index.books.filter((b) => selection.selectedIds.has(b.id)),
@@ -44,6 +56,47 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
   const allVisibleSelected =
     visibleBooks.length > 0 && visibleBooks.every((b) => selection.selectedIds.has(b.id));
 
+  // Phones: the "…" menu. Selection mode keeps its own buttons, so the menu then only carries the Kobo sync.
+  const overflow =
+    !wide && (kobo || !selection.selecting) ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" className="relative" aria-label="Altre azioni">
+            <EllipsisIcon />
+            {kobo && queue.pending > 0 ? (
+              <span aria-hidden className="absolute top-1 right-1 size-2 rounded-full bg-primary" />
+            ) : null}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-auto">
+          {kobo ? (
+            <DropdownMenuItem disabled={queue.busy} onSelect={() => void queue.syncNow()}>
+              <RefreshCwIcon className={queue.busy ? "animate-spin" : undefined} />
+              Sincronizza ora
+              {queue.pending > 0 ? (
+                <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">
+                  {queue.pending} in attesa
+                </span>
+              ) : null}
+            </DropdownMenuItem>
+          ) : null}
+          {kobo && !selection.selecting ? <DropdownMenuSeparator /> : null}
+          {selection.selecting ? null : (
+            <>
+              <DropdownMenuItem onSelect={() => selection.setSelecting(true)}>
+                <CheckSquareIcon />
+                Seleziona
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => navigate(libraryPath("admin/topics"))}>
+                <FolderTreeIcon />
+                Argomenti
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ) : null;
+
   return (
     <div
       data-elib-admin={ADMIN_BUNDLE_MARKER}
@@ -51,7 +104,7 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
       aria-label="Strumenti di amministrazione"
       className="flex flex-wrap items-center justify-end gap-x-1 gap-y-1 text-sm"
     >
-      {ereader === "kobo" ? <KoboQueueStatus /> : null}
+      {kobo && wide ? <KoboQueueStatus queue={queue} /> : null}
       {selection.selecting ? (
         <>
           <span className="tabular-nums text-muted-foreground" aria-live="polite">
@@ -82,6 +135,7 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
             <XIcon />
             Fine
           </Button>
+          {overflow}
           <BulkEditDialog
             open={bulkOpen}
             onOpenChange={setBulkOpen}
@@ -104,16 +158,21 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
         </>
       ) : (
         <>
-          <Button variant="ghost" size="sm" onClick={() => selection.setSelecting(true)}>
-            <CheckSquareIcon />
-            Seleziona
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link to={libraryPath("admin/topics")}>
-              <FolderTreeIcon />
-              Argomenti
-            </Link>
-          </Button>
+          {wide ? (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => selection.setSelecting(true)}>
+                <CheckSquareIcon />
+                Seleziona
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <Link to={libraryPath("admin/topics")}>
+                  <FolderTreeIcon />
+                  Argomenti
+                </Link>
+              </Button>
+            </>
+          ) : null}
+          {overflow}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm">

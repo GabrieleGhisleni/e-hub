@@ -1,6 +1,6 @@
 /**
  * Wide right-side sheet to search the Z-Library catalogue (local admin only). A result can go to the "Aggiungi libro"
- * flow ("Biblioteca") or be added as an EPUB to an exploration ("Esplorazione"). The component stays mounted while the
+ * flow ("Libreria") or be added as an EPUB to an exploration ("Esplorazione"). The component stays mounted while the
  * sheet is closed, so the query, the filters and the results survive closing and reopening.
  */
 import {
@@ -590,7 +590,7 @@ export function ZlibrarySearchSheet({
                 <SheetDescription className="mt-0.5 text-xs">
                   {selection
                     ? "Seleziona un EPUB per l’esplorazione."
-                    : "Trova un EPUB e aggiungilo alla biblioteca o a un’esplorazione."}
+                    : "Trova un EPUB e aggiungilo alla libreria o a un’esplorazione."}
                 </SheetDescription>
               </div>
               {status?.configured && status.account ? (

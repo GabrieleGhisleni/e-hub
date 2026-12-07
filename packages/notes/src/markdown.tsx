@@ -114,6 +114,15 @@ export const NOTE_PROSE = cn(
   "[&_table]:my-3 [&_table]:w-full [&_table]:text-sm [&_th]:border-b [&_th]:py-1 [&_th]:text-left [&_td]:border-b [&_td]:border-border/60 [&_td]:py-1",
 );
 
+/**
+ * Added on the note cards: serif body, size and measure of the book's "Appunti" and "Sintesi" (`.prose-book` in
+ * @ehub/ui, 66ch ≈ 70-75 characters a line).
+ */
+export const NOTE_READING_PROSE = cn(
+  "max-w-[66ch] font-serif text-[1.125rem] leading-[1.7] sm:text-[1.125rem] md:text-[1.1875rem]",
+  "[&_h1]:text-2xl [&_h2]:text-[1.375rem] [&_h3]:text-xl",
+);
+
 export function NoteMarkdown({
   text,
   tokens = [],

@@ -152,7 +152,7 @@ export function NotesPage({ store = notesStore }: { store?: NotesStore }) {
           description={
             all.length === 0
               ? "Le note che scrivi su libri ed episodi, tutte in un posto."
-              : `${notesCount(all.length)} su ${plural(new Set(all.map((n) => itemKey(n.item))).size, "elemento", "elementi")}, ${plural(all.filter((n) => n.pinned).length, "fissata", "fissate")}.`
+              : `${notesCount(all.length)} su ${sourcesLabel(all)}, ${plural(all.filter((n) => n.pinned).length, "fissata", "fissate")}.`
           }
     />
   );
@@ -205,7 +205,7 @@ export function NotesPage({ store = notesStore }: { store?: NotesStore }) {
                 value={query.q}
                 onChange={(q) => update({ q })}
                 label="Cerca nelle note"
-                placeholder="Cerca nel testo, nei titoli, negli autori…"
+                placeholder="Cerca nelle note…"
               />
             }
           />
@@ -553,4 +553,16 @@ function countBy<T>(values: readonly T[], key: (value: T) => string): Map<string
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+/** What the notes are about, by kind: "2 libri", "1 libro e 3 episodi". */
+export function sourcesLabel(notes: readonly Pick<Note, "item">[]): string {
+  const count = (module: NoteModule) =>
+    new Set(notes.filter((n) => n.item.module === module).map((n) => itemKey(n.item))).size;
+  const books = count("library");
+  const episodes = count("podcasts");
+  return [
+    ...(books > 0 ? [plural(books, "libro", "libri")] : []),
+    ...(episodes > 0 ? [plural(episodes, "episodio", "episodi")] : []),
+  ].join(" e ");
 }

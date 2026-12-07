@@ -22,7 +22,7 @@ const book = {
 } as unknown as BookDetail;
 
 describe("book admin actions", () => {
-  it("renders the Chatta button next to the other admin buttons", () => {
+  it("renders Chatta, Modifica and the menu, with delete inside the menu", () => {
     const html = renderToStaticMarkup(
       createElement(
         MemoryRouter,
@@ -31,8 +31,11 @@ describe("book admin actions", () => {
       ),
     );
     expect(html).toContain("Chatta");
-    expect(html).toContain("Modifica");
-    expect(html).toContain("Opzioni del libro");
+    expect(html).toContain('aria-label="Modifica libro"');
+    expect(html).toContain('aria-label="Altre azioni"');
+    // No trash button next to the others: "Elimina libro" is an entry of the (closed) menu.
+    expect(html).not.toContain("Elimina libro");
+    expect(html.match(/<button/g)).toHaveLength(3);
   });
 });
 

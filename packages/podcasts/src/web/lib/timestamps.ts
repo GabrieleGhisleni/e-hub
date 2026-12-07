@@ -1,30 +1,37 @@
 /**
- * Timestamps in notes (DESIGN.md §8.4): `[HH:MM:SS]` / `[MM:SS]` become links
- * to the YouTube video at that second **only** when the transcript's
+ * Timestamps in notes (DESIGN.md §8.4): `[HH:MM:SS]` / `[MM:SS]`, also as a
+ * range (`[48:00–49:05]`, linked to its start), become links to the YouTube
+ * video at that second **only** when the transcript's
  * timestamps are measured on the YouTube audio (`transcriptTimebase:
  * "youtube"`) and the episode has a `youtubeId`. Otherwise they stay text.
  */
 import type { Episode } from "@core/schema";
 
-/** `[1:02:03]`, `[01:02:03]`, `[2:03]`, `[62:03]`. */
-const TIMESTAMP_SOURCE = String.raw`\[(?:(\d{1,2}):(\d{2}):(\d{2})|(\d{1,3}):(\d{2}))\]`;
+/** One time: `1:02:03`, `01:02:03`, `2:03`, `62:03`. */
+const TIME = String.raw`(?:\d{1,2}:\d{2}:\d{2}|\d{1,3}:\d{2})`;
+/** `[time]`, or a range `[time-time]` / `[time–time]`. Groups: start, end. */
+const TIMESTAMP_SOURCE = String.raw`\[(${TIME})(?:\s?[-–]\s?(${TIME}))?\]`;
 
 export function timestampPattern(): RegExp {
   return new RegExp(TIMESTAMP_SOURCE, "g");
 }
 
-/** Seconds for a bracketed timestamp, or `undefined` if it is not a valid one. */
+function toSeconds(time: string): number | undefined {
+  const [seconds = 0, minutes = 0, hours] = time.split(":").map(Number).reverse();
+  if (seconds >= 60 || (hours !== undefined && minutes >= 60)) return undefined;
+  return (hours ?? 0) * 3600 + minutes * 60 + seconds;
+}
+
+/**
+ * Seconds where a bracketed timestamp (or range) starts, or `undefined` if it
+ * is not a valid one.
+ */
 export function parseTimestamp(text: string): number | undefined {
   const match = new RegExp(`^${TIMESTAMP_SOURCE}$`).exec(text.trim());
   if (!match) return undefined;
-  const [, hours, minutes, seconds, shortMinutes, shortSeconds] = match;
-  if (hours !== undefined) {
-    const m = Number(minutes);
-    const s = Number(seconds);
-    return m < 60 && s < 60 ? Number(hours) * 3600 + m * 60 + s : undefined;
-  }
-  const s = Number(shortSeconds);
-  return s < 60 ? Number(shortMinutes) * 60 + s : undefined;
+  const [, start = "", end] = match;
+  if (end !== undefined && toSeconds(end) === undefined) return undefined;
+  return toSeconds(start);
 }
 
 export function youtubeWatchUrl(youtubeId: string, seconds?: number): string {
@@ -106,7 +113,8 @@ export function remarkTimestampLinks(options: { youtubeId?: string } = {}) {
         url: youtubeWatchUrl(youtubeId, seconds),
         title: "Apri il video a questo punto",
         children: [{ type: "text", value: match[0] }],
-        data: { hProperties: { className: ["timestamp-link"] } },
+        // A range must not break at its dash: it reads as one chip.
+        data: { hProperties: { className: ["timestamp-link", "whitespace-nowrap"] } },
       };
     });
   };

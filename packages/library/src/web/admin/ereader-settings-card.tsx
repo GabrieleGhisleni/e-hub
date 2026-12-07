@@ -5,10 +5,16 @@ import { Alert, AlertDescription } from "@ehub/ui/components/alert";
 import { Button } from "@ehub/ui/components/button";
 import { Input } from "@ehub/ui/components/input";
 import { Label } from "@ehub/ui/components/label";
-import { ToggleGroup, ToggleGroupItem } from "@ehub/ui/components/toggle-group";
+import { RadioGroup, RadioGroupItem } from "@ehub/ui/components/radio-group";
+import { cn } from "@library/lib/utils";
 import { adminApi } from "./api";
 import { publishEreader } from "./ereader";
 import { friendlyMessage } from "./lib/errors";
+
+const READERS: { value: Ereader; label: string; description: string }[] = [
+  { value: "kobo", label: "Kobo", description: "Libri via SSH, con sincronizzazione e sottolineature." },
+  { value: "kindle", label: "Kindle", description: "Invio per email con Send to Kindle." },
+];
 
 /**
  * The user's e-reader. Kobo: the books go to the Kobo over SSH (only for the Kobo's owner). Kindle: every new book is
@@ -62,28 +68,40 @@ export function EreaderSettingsCard() {
   } else {
     const dirty = ereader !== state.ereader || (ereader === "kindle" && kindleEmail.trim() !== (state.kindleEmail ?? ""));
     body = (
-      <form onSubmit={save} className="flex max-w-md flex-col gap-4">
-        <ToggleGroup
-          type="single"
-          variant="outline"
+      <form onSubmit={save} className="flex flex-col gap-5">
+        <RadioGroup
           value={ereader}
           onValueChange={(value) => {
             if (value === "kobo" || value === "kindle") setEreader(value);
           }}
           aria-label="Lettore di ebook"
-          className="self-start"
+          className="grid gap-3 sm:grid-cols-2"
         >
-          <ToggleGroupItem value="kobo" className="px-4">
-            Kobo
-          </ToggleGroupItem>
-          <ToggleGroupItem value="kindle" className="px-4">
-            Kindle
-          </ToggleGroupItem>
-        </ToggleGroup>
+          {READERS.map((reader) => {
+            const selected = ereader === reader.value;
+            const id = `ereader-${reader.value}`;
+            return (
+              <label
+                key={reader.value}
+                htmlFor={id}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors",
+                  selected ? "border-brand bg-brand-soft/40" : "border-border hover:bg-muted/60",
+                )}
+              >
+                <RadioGroupItem id={id} value={reader.value} className="mt-0.5" />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className={cn("text-sm font-medium", selected && "text-brand")}>{reader.label}</span>
+                  <span className="text-sm text-muted-foreground">{reader.description}</span>
+                </span>
+              </label>
+            );
+          })}
+        </RadioGroup>
 
         {ereader === "kindle" ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-4 border-t border-border pt-5">
+            <div className="flex max-w-md flex-col gap-1.5">
               <Label htmlFor="kindle-email">Indirizzo del Kindle</Label>
               <Input
                 id="kindle-email"
@@ -99,9 +117,9 @@ export function EreaderSettingsCard() {
               </p>
             </div>
             {state.kindleFrom ? (
-              <p className="text-sm">
-                Nella stessa pagina aggiungi <strong className="break-all">{state.kindleFrom}</strong> agli indirizzi
-                e-mail approvati, altrimenti Amazon scarta i libri.
+              <p className="text-sm text-muted-foreground">
+                Nella stessa pagina aggiungi <strong className="break-all text-foreground">{state.kindleFrom}</strong> agli
+                indirizzi e-mail approvati, altrimenti Amazon scarta i libri.
               </p>
             ) : (
               <Alert>
@@ -111,11 +129,14 @@ export function EreaderSettingsCard() {
                 </AlertDescription>
               </Alert>
             )}
-            <p className="text-xs text-muted-foreground">
-              Con il Kindle ogni libro che aggiungi parte per email e Amazon lo converte. Sincronizzazione, sottolineature,
-              argomenti come serie, rinomina e cancellazione sul dispositivo non sono disponibili: un libro si toglie dal
-              Kindle da Amazon.
-            </p>
+            <div className="rounded-md bg-muted/50 px-4 py-3">
+              <p className="text-sm font-medium">Come funziona con il Kindle</p>
+              <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
+                <li>Ogni libro che aggiungi parte per email e Amazon lo converte.</li>
+                <li>Sincronizzazione, sottolineature, serie, rinomina e cancellazione sul dispositivo non ci sono.</li>
+                <li>Un libro si toglie dal Kindle da Amazon.</li>
+              </ul>
+            </div>
           </div>
         ) : null}
 

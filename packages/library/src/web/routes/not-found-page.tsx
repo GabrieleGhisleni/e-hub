@@ -18,13 +18,13 @@ export function NotFoundPage({ kind = "page" }: { kind?: "page" | "book" }) {
         icon={<CompassIcon />}
         action={
           <Button asChild>
-            <Link to={libraryPath()}>Torna alla biblioteca</Link>
+            <Link to={libraryPath()}>Torna alla libreria</Link>
           </Button>
         }
       >
         <p>
           {kind === "book"
-            ? "Questo libro non è (o non è più) nella biblioteca. Forse il link è vecchio o incompleto."
+            ? "Questo libro non è (o non è più) nella libreria. Forse il link è vecchio o incompleto."
             : "L’indirizzo che hai seguito non corrisponde a nessuna pagina del sito."}
         </p>
       </MessageState>
@@ -48,7 +48,7 @@ export function RouteErrorPage() {
           <>
             <Button onClick={() => window.location.reload()}>Ricarica la pagina</Button>
             <Button asChild variant="outline">
-              <a href={libraryPath()}>Torna alla biblioteca</a>
+              <a href={libraryPath()}>Torna alla libreria</a>
             </Button>
           </>
         }

@@ -5,7 +5,7 @@
  * module sits inside `if (__ELIB_ADMIN__)`, so the production build drops it (no admin chunk at all; W3b checks
  * that the admin marker string is absent from dist/). In public mode the slots render nothing.
  */
-import { type ComponentType, lazy, Suspense } from "react";
+import { type ComponentType, lazy, type ReactNode, Suspense } from "react";
 import type { ZlibrarySearchSheetProps } from "./admin/zlibrary-search-sheet";
 import type { AdminModule, BookAdminActionsProps, LibraryAdminBarProps } from "./admin/types";
 
@@ -67,10 +67,14 @@ export function LibraryAdminBarSlot(props: LibraryAdminBarProps) {
   );
 }
 
-export function BookAdminActionsSlot(props: BookAdminActionsProps) {
-  if (!BookAdminActions) return null;
+/** `fallback`: what stays on screen while the admin chunk loads (e.g. the static status badge). */
+export function BookAdminActionsSlot({
+  fallback = null,
+  ...props
+}: BookAdminActionsProps & { fallback?: ReactNode }) {
+  if (!BookAdminActions) return fallback;
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={fallback}>
       <BookAdminActions {...props} />
     </Suspense>
   );

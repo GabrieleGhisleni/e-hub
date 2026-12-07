@@ -15,7 +15,6 @@ import {
   SearchField,
   SearchToolbar,
   SidePanelLayout,
-  SidePanelToggle,
 } from "@ehub/ui";
 import { Button } from "@ehub/ui/components/button";
 import { SheetClose } from "@ehub/ui/components/sheet";
@@ -29,13 +28,13 @@ import {
   toggleValue,
   type Filters,
 } from "@podcasts/lib/filters";
-import { formatMonth, formatPublicationMonth, monthKey, plural } from "@podcasts/lib/format";
+import { formatAddedHeading, formatPublicationMonth, monthKey, plural } from "@podcasts/lib/format";
 import { showImageUrl } from "@podcasts/lib/images";
 import { filterEpisodes } from "@podcasts/lib/search";
 import { useSiteData } from "@podcasts/site-data";
 
 export function HomePage() {
-  useDocumentTitle();
+  useDocumentTitle("Podcast");
   const { catalog, index } = useSiteData();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -151,14 +150,15 @@ export function HomePage() {
             </SheetClose>
           }
         >
+          {/* As in the library: the toolbar owns the "Filtri" button, shown next to the search. */}
           <SearchToolbar
-            showToggle={false}
+            activeFilterCount={activeCount}
             search={
               <SearchField
                 value={filters.q}
                 onChange={(q) => update({ q })}
                 label="Cerca negli episodi"
-                placeholder="Cerca per titolo, ospite, tag, appunti…"
+                placeholder="Cerca episodi…"
               />
             }
           />
@@ -171,12 +171,7 @@ export function HomePage() {
             }
             chips={chips}
             onClear={clearAll}
-            actions={
-              <>
-                <SidePanelToggle activeCount={activeCount} compact />
-                <DevSlot name="home-toolbar" />
-              </>
-            }
+            actions={<DevSlot name="home-toolbar" />}
           />
 
           <div className="max-w-4xl">
@@ -190,7 +185,7 @@ export function HomePage() {
                       id={`month-${group.key}`}
                       className="eyebrow flex items-baseline gap-2 px-3 pb-2 sm:px-4"
                     >
-                      {formatMonth(group.episodes[0]?.addedAt ?? "")}
+                      {formatAddedHeading(group.episodes[0]?.addedAt ?? "")}
                       <span className="font-normal tracking-normal normal-case">
                         · {plural(group.episodes.length, "episodio", "episodi")}
                       </span>

@@ -5,18 +5,25 @@ import { Button } from "@ehub/ui/components/button";
 import { Input } from "@ehub/ui/components/input";
 import { Label } from "@ehub/ui/components/label";
 
-/** Z-Library sign-in, shown until the user connects their own account: the password is sent once and never kept. */
+/**
+ * Z-Library sign-in, shown until the user connects their own account: the password is sent once and never kept.
+ * `variant="sheet"` (the search sheet): centred, with the intro. `variant="settings"` (the settings card): left-aligned
+ * and without the intro, because the card already says the password is not kept.
+ */
 export function ZlibraryConnectForm({
   onConnect,
   busy,
   error,
+  variant = "sheet",
 }: {
   onConnect: (email: string, password: string) => Promise<void>;
   busy: boolean;
   error: string | null;
+  variant?: "sheet" | "settings";
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const settings = variant === "settings";
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -24,11 +31,16 @@ export function ZlibraryConnectForm({
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto flex w-full max-w-sm flex-col gap-3 py-6">
-      <p className="text-sm text-muted-foreground">
-        Collega il tuo account Z-Library. La password serve solo per questo accesso: l&apos;app conserva soltanto la
-        chiave di sessione.
-      </p>
+    <form
+      onSubmit={submit}
+      className={settings ? "flex w-full max-w-md flex-col gap-3" : "mx-auto flex w-full max-w-sm flex-col gap-3 py-6"}
+    >
+      {settings ? null : (
+        <p className="text-sm text-muted-foreground">
+          Collega il tuo account Z-Library. La password serve solo per questo accesso: l&apos;app conserva soltanto la
+          chiave di sessione.
+        </p>
+      )}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="zlibrary-email">Email</Label>
         <Input
@@ -56,7 +68,11 @@ export function ZlibraryConnectForm({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
-      <Button type="submit" disabled={busy || email.trim() === "" || password === ""}>
+      <Button
+        type="submit"
+        className={settings ? "self-start" : undefined}
+        disabled={busy || email.trim() === "" || password === ""}
+      >
         {busy ? <Loader2Icon className="animate-spin" /> : null}
         Collega
       </Button>

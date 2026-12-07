@@ -14,6 +14,12 @@ import { loadRemoteSiteData } from "@podcasts/data";
 import { SiteDataProvider, type SiteData } from "@podcasts/site-data";
 
 export { PODCASTS_BASE } from "@podcasts/lib/paths";
+// Used by the shell's home page (the latest episodes).
+export { EpisodeImage } from "@podcasts/components/episode-image";
+export { loadRemoteSiteData } from "@podcasts/data";
+export { formatCalendarDate, formatInstant } from "@podcasts/lib/format";
+export { episodeImageCandidates } from "@podcasts/lib/images";
+export { episodePath } from "@podcasts/lib/paths";
 
 /** The catalog arrives from the API before the pages render. */
 function RemotePodcastsLayout() {

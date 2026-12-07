@@ -7,7 +7,10 @@ import { cn } from "@podcasts/lib/utils";
 
 interface MarkdownProps {
   children: string;
-  /** When set, `[HH:MM:SS]` / `[MM:SS]` timestamps link to this video (see `timestampVideoId`). */
+  /**
+   * When set, `[HH:MM:SS]` / `[MM:SS]` timestamps and ranges of them link to
+   * this video (see `timestampVideoId`).
+   */
   timestampVideoId?: string | undefined;
   className?: string;
 }

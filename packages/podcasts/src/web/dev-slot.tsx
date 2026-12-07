@@ -24,10 +24,10 @@ export interface DevSlotPropsMap {
   "home-toolbar": Record<never, never>;
   /** Home, inside the "no episodes yet" empty state. */
   "home-empty": Record<never, never>;
-  /** Detail header, after the external link buttons. */
+  /** Detail header, first actions: the chat about the episode (`@ehub/chat`) and the transcript. */
+  "episode-primary": { episode: Episode; show: Show | undefined };
+  /** Detail header, last action: the "…" menu (edit, remove). */
   "episode-actions": { episode: Episode; show: Show | undefined };
-  /** Detail header, next to the actions. Opens the chat about the episode (`@ehub/chat`). */
-  "episode-chat": { episode: Episode; show: Show | undefined };
   /** Detail header, transcript status. Children: the "Nessuna trascrizione" badge when there is no transcript. */
   "episode-transcript": { episode: Episode };
   /** Wraps guests + tags in the detail header. Children: their read-only rendering. */

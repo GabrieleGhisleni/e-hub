@@ -1,4 +1,4 @@
-import { ImageIcon, PencilIcon, SendIcon, SettingsIcon, SparklesIcon, Trash2Icon } from "lucide-react";
+import { EllipsisIcon, ImageIcon, PencilIcon, SendIcon, SparklesIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { adminApi } from "./api";
@@ -9,9 +9,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@ehub/ui/components/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ehub/ui/components/tooltip";
 import { BookChat } from "./book-chat";
+import { BookStatusMenu } from "./book-status-menu";
 import { ChangeCoverDialog } from "./change-cover-dialog";
 import { DeleteBookDialog } from "./delete-book-dialog";
 import { EditBookSheet } from "./edit-book-sheet";
@@ -43,6 +46,9 @@ export function BookAdminActions({ book, index, placement }: BookAdminActionsPro
     }
   }
 
+  // Keyed by book: the optimistic value of one book never shows on another.
+  if (placement === "status") return <BookStatusMenu key={book.id} book={book} />;
+
   if (placement === "cover") {
     return (
       <>
@@ -53,9 +59,10 @@ export function BookAdminActions({ book, index, placement }: BookAdminActionsPro
           onClick={() => setDialog("cover")}
         >
           <BookCover key={book.coverUrl} book={book} eager>
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-black/75 px-2 py-2 text-sm font-medium text-white transition-opacity [@media(hover:hover)]:opacity-0 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100">
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-black/75 px-2 py-1.5 text-sm font-medium text-white transition-opacity sm:py-2 [@media(hover:hover)]:opacity-0 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100">
               <ImageIcon aria-hidden className="size-4" />
-              Cambia copertina
+              {/* On phones the cover is small: the icon is enough (the button has its own label). */}
+              <span className="hidden sm:inline">Cambia copertina</span>
             </span>
           </BookCover>
         </button>
@@ -83,27 +90,29 @@ export function BookAdminActions({ book, index, placement }: BookAdminActionsPro
   return (
     <div data-elib-admin={ADMIN_BUNDLE_MARKER} className="flex items-center gap-2">
       <BookChat book={book} />
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label="Modifica libro"
-        title="Modifica libro"
-        onClick={() => setDialog("edit")}
-      >
-        <PencilIcon aria-hidden />
-      </Button>
+      <TooltipProvider delayDuration={300}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Modifica libro"
+              onClick={() => setDialog("edit")}
+            >
+              <PencilIcon aria-hidden />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Modifica libro</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Opzioni del libro"
-            title="Opzioni del libro"
-          >
-            <SettingsIcon aria-hidden />
+          <Button variant="outline" size="icon" aria-label="Altre azioni" title="Altre azioni">
+            <EllipsisIcon aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        {/* The default width is the trigger's (an icon): wide enough for one line per entry. */}
+        <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuItem onSelect={() => setDialog("cover")}>
             <ImageIcon aria-hidden />
             Cambia copertina
@@ -118,18 +127,13 @@ export function BookAdminActions({ book, index, placement }: BookAdminActionsPro
               {sending ? "Invio al Kindle…" : "Invia al Kindle"}
             </DropdownMenuItem>
           ) : null}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => setDialog("delete")}>
+            <Trash2Icon aria-hidden />
+            Elimina libro
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label="Elimina libro"
-        title="Elimina libro"
-        className="text-destructive hover:text-destructive"
-        onClick={() => setDialog("delete")}
-      >
-        <Trash2Icon aria-hidden />
-      </Button>
       <EditBookSheet
         book={book}
         index={index}

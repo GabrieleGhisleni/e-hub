@@ -12,7 +12,7 @@ import { Link } from "react-router";
 import { cn } from "@ehub/ui";
 import { Button } from "@ehub/ui/components/button";
 import { type NotesStore, notesStore } from "./store";
-import { NoteMarkdown } from "./markdown";
+import { NOTE_READING_PROSE, NoteMarkdown } from "./markdown";
 import { formatNoteDate } from "./text";
 import { type Note, type NoteModule, MODULE_LABELS } from "./types";
 
@@ -108,7 +108,7 @@ export function NoteEditor({
             onCancel();
           }
         }}
-        className="block max-h-[50vh] min-h-[4.5rem] w-full resize-none bg-transparent px-4 pt-3 pb-1 text-[0.9375rem] leading-relaxed outline-none [field-sizing:content] placeholder:text-muted-foreground"
+        className="block max-h-[50vh] min-h-[4.5rem] w-full max-w-[44rem] resize-none bg-transparent px-4 pt-3 pb-1 font-serif text-[1.125rem] leading-relaxed outline-none [field-sizing:content] placeholder:font-sans placeholder:text-[0.9375rem] placeholder:text-muted-foreground"
       />
       <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 pb-2.5">
         <div className="flex items-center gap-1">{extra}</div>
@@ -152,7 +152,7 @@ function NoteBody({
             "max-h-[16rem] overflow-hidden [mask-image:linear-gradient(to_bottom,black_65%,transparent)]",
         )}
       >
-        <NoteMarkdown text={body} tokens={tokens} />
+        <NoteMarkdown text={body} tokens={tokens} className={NOTE_READING_PROSE} />
       </div>
       {long && tokens.length === 0 ? (
         <button

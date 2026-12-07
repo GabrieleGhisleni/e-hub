@@ -102,6 +102,27 @@ describe("home", () => {
     expect(await screen.findByRole("button", { name: "Aggiungi podcast" })).toBeVisible();
   });
 
+  it("heads each group with the month the episodes were added, and titles the tab", () => {
+    renderAt("/");
+    expect(
+      screen.getAllByRole("heading", { level: 2, name: /^Aggiunti/ }).map((h) => h.textContent),
+    ).toEqual(["Aggiunti ad aprile 2026· 1 episodio", "Aggiunti a marzo 2026· 1 episodio"]);
+    expect(document.title).toBe("Podcast · e-hub");
+  });
+
+  it('offers the "Filtri" button only when the filter column is hidden', () => {
+    renderAt("/");
+    expect(screen.queryByRole("button", { name: "Filtri" })).toBeNull();
+    cleanup();
+    window.localStorage.setItem("ehub:side-panel", "collapsed");
+    try {
+      renderAt("/");
+      expect(screen.getAllByRole("button", { name: "Filtri" })).toHaveLength(1);
+    } finally {
+      window.localStorage.removeItem("ehub:side-panel");
+    }
+  });
+
   it("applies filters from the URL and offers to clear them", () => {
     renderAt("/?tag=sleep");
     expect(rowTitles()).toEqual(["Master Your Sleep"]);
@@ -173,7 +194,34 @@ describe("episode page", () => {
       "href",
       "https://www.youtube.com/watch?v=abcdefghijk&t=3723s",
     );
-    expect(document.title).toBe("Master Your Sleep · e-podcasts");
+    expect(document.title).toBe("Master Your Sleep · e-hub");
+  });
+
+  it('keeps edit and remove in the "…" menu, with remove set apart', async () => {
+    renderAt("/episode/alpha-sleep/");
+    const actions = screen.getByRole("group", { name: /Azioni per l.episodio/ });
+    expect(await within(actions).findByRole("button", { name: "Trascrizione" })).toBeVisible();
+    expect(within(actions).queryByRole("button", { name: /Modifica|Rimuovi/ })).toBeNull();
+
+    fireEvent.keyDown(within(actions).getByRole("button", { name: "Altre azioni" }), {
+      key: "Enter",
+    });
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Modifica", "Rimuovi episodio"]);
+    expect(within(menu).getByRole("separator")).toBeInTheDocument();
+
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Rimuovi episodio" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Rimuovere l'episodio?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Annulla" }));
+    await waitFor(() => expect(confirm).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(actions).getByRole("button", { name: "Altre azioni" })).toHaveFocus(),
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Master Your Sleep");
   });
 
   it("opens and closes the guest dialog, with a description where available", async () => {
