@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "e-hub dev",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["PORT=8788", "pnpm", "dev"],
       "port": 5173
     }
   ]

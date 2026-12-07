@@ -91,6 +91,17 @@ Le regole sulle cancellazioni non cambiano: il Kobo non ha cestino, `--prune` e 
 
 Flusso di un libro nuovo: upload dalla UI o da `elib` → il Pi salva l'EPUB su R2 e i metadati in Turso, e mette il libro in coda → al primo risveglio del Kobo il Pi converte in KEPUB (se non l'ha già in cache) e lo invia con il sidecar.
 
+## Kindle
+
+Chi non ha il Kobo può scegliere **Kindle** in Impostazioni → Lettore di ebook e indicare l'indirizzo `…@kindle.com` del dispositivo. La scelta sta in Turso con i dati dell'utente: tabella `user_settings`, riga `reader` (nel layout è il file `reader.json` della libreria; migrazione `0004_user_settings.sql`). Un Kindle non sbloccato non si raggiunge dall'esterno, quindi l'unica strada è **Send to Kindle per email**:
+
+- ogni libro aggiunto (upload, Z-Library, esplorazione promossa) parte come EPUB allegato da `KINDLE_SMTP_URL` / `KINDLE_FROM` (env del Pi, `deploy/pi/env.example`). Amazon lo converte; l'utente deve aver approvato il mittente su Amazon. Niente KEPUB;
+- un invio fallito non blocca la creazione: l'errore sta nel report e dal menu del libro c'è «Invia al Kindle» (`POST /api/library/books/:id/kindle`);
+- per un utente Kindle il Kobo è spento: le sue richieste girano dentro `withoutKobo` (`packages/library/src/node/kobo/access.ts`), anche se è il proprietario del Kobo. La UI nasconde «Sincronizza ora» e i testi sul Kobo;
+- non disponibili: sincronizzazione, sottolineature, argomenti come serie, rinomina e cancellazione sul dispositivo (un libro si toglie da Amazon, «Gestisci contenuti e dispositivi»).
+
+Codice: `packages/library/src/node/kindle/`.
+
 ## Podcast e trascrizione
 
 - Lo script Python lanciato con `uv` viene sostituito da un client HTTP in TypeScript verso Groq.

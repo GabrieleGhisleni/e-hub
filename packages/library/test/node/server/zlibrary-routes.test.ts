@@ -8,6 +8,7 @@ import { silentLogger } from "../../../src/node/services/index.ts";
 import type { ElibConfig } from "../../../src/shared/config.ts";
 import { ZlibraryError, type ZlibraryClient } from "../../../src/node/zlibrary/index.ts";
 import { ZlibraryStatusResponseSchema, zlibraryPaths } from "../../../src/shared/zlibrary.ts";
+import { noKindleMailer } from "../../../src/node/kindle/index.ts";
 
 const UI = "http://127.0.0.1:5173";
 const HEADERS = { host: "127.0.0.1:5173", origin: UI, "sec-fetch-site": "same-origin" };
@@ -53,6 +54,8 @@ describe("Z-Library routes", () => {
     }));
     const services = {
       ctx: {
+        kindle: noKindleMailer,
+        readerSettings: async () => ({ ereader: "kobo" as const, kindleEmail: null }),
         cacheDir,
         dataDir: cacheDir,
         logger: silentLogger,

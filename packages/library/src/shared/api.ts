@@ -52,6 +52,8 @@ export const apiPaths = {
     `/api/library/books/${encodeURIComponent(id)}/cover-candidates/${source}`,
   /** PUT `SetCoverRequest` (JSON) or multipart `image` → `BookWriteResponse`. */
   bookCover: (id: string) => `/api/library/books/${encodeURIComponent(id)}/cover`,
+  /** POST → `SendToKindleResponse`: the EPUB mailed to the user's Kindle again. */
+  bookKindle: (id: string) => `/api/library/books/${encodeURIComponent(id)}/kindle`,
   /** POST `BulkUpdateRequest` → `BulkUpdateResponse`. */
   bulk: "/api/library/books/bulk",
   /** GET → `TopicsResponse`; POST `TopicLabelRequest` → 201 `TopicWriteResponse`. */
@@ -117,6 +119,8 @@ export type ApiErrorCode =
   | "payload-too-large"
   | "unsupported-media-type"
   | "kobo-failed"
+  | "kindle-failed"
+  | "not-kindle"
   | "kepub-failed"
   | "zlibrary-failed"
   | "zlibrary-limit"
@@ -149,6 +153,8 @@ export const ReconcileActionTypeSchema = z.enum([
   "remove",
   /** (Re)write `<name>.kepub.sdr/custom_metadata.lua` (series = topic label, title, authors…). */
   "metadata",
+  /** Email the EPUB to the user's Kindle (Send to Kindle): `from` is the attachment name, `to` the Kindle's address. */
+  "send",
 ]);
 export type ReconcileActionType = z.infer<typeof ReconcileActionTypeSchema>;
 
@@ -380,6 +386,16 @@ export const DeleteBookResponseSchema = z.object({
   report: ReconcileReportSchema,
 });
 export type DeleteBookResponse = z.infer<typeof DeleteBookResponseSchema>;
+
+/**
+ * POST /api/library/books/:id/kindle — mails the book's EPUB to the user's Kindle again (only for a Kindle user:
+ * 400 `not-kindle` otherwise). A send that does not go out is a 502 `kindle-failed` with the reason in the message.
+ */
+export const SendToKindleResponseSchema = z.object({
+  id: BookIdSchema,
+  report: ReconcileReportSchema,
+});
+export type SendToKindleResponse = z.infer<typeof SendToKindleResponseSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Topics

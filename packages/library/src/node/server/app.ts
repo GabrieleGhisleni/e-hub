@@ -21,6 +21,7 @@ import {
 import type { ElibConfig } from "../../shared/config.ts";
 import { InvalidUploadIdError } from "../cache/index.ts";
 import { InvalidBookIdError } from "../repo/index.ts";
+import { withoutKobo } from "../kobo/index.ts";
 import { ServiceError, type Services, startSummaryInBackground } from "../services/index.ts";
 import { ZlibraryClient, zlibraryEnvFrom } from "../zlibrary/index.ts";
 import { currentUserId, readUserSettings, userScopedDir } from "@ehub/store";
@@ -86,6 +87,12 @@ export function createApp(
     if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) site.invalidate();
   });
 
+  // A Kindle user never reaches the Kobo: every Kobo step of their requests is a no-op (src/node/kobo/access.ts).
+  app.use("/api/library/*", async (_c, next) => {
+    if ((await services.ctx.readerSettings()).ereader === "kindle") return withoutKobo(() => next());
+    return next();
+  });
+
   app.get("/api/library/health", (c) => c.json({ ok: true } satisfies HealthResponse));
 
   // ---- Kobo queue (hosted setup)
@@ -124,6 +131,9 @@ export function createApp(
   });
   app.delete("/api/library/books/:id", async (c) =>
     c.json(await services.deleteBook(c.req.param("id"))),
+  );
+  app.post("/api/library/books/:id/kindle", async (c) =>
+    c.json(await services.sendToKindle(c.req.param("id"))),
   );
   app.get("/api/library/books/:id/cover-candidates", async (c) =>
     c.json(await services.coverCandidates(c.req.param("id"))),
@@ -189,7 +199,7 @@ export function createApp(
     c.json(await services.deleteTopic(c.req.param("id"))),
   );
 
-  registerSettingsRoutes(app, jsonLimit);
+  registerSettingsRoutes(app, jsonLimit, { dataDir: services.ctx.dataDir, kindleFrom: services.ctx.kindle.from });
 
   const zlibrary = options.zlibrary ?? perUserZlibrary(services.ctx.cacheDir);
   registerZlibraryRoutes(app, services, zlibrary, jsonLimit, options.libgen === null ? undefined : (options.libgen ?? new LibgenClient()));

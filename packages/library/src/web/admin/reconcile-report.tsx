@@ -2,7 +2,7 @@ import { AlertTriangleIcon, CheckCircle2Icon, CircleXIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ReconcileReport } from "@shared/api";
 import { cn } from "@library/lib/utils";
-import { ACTION_STATUS_LABEL, ACTION_TYPE_LABEL, baseName, summarizeReport } from "./lib/report";
+import { ACTION_STATUS_LABEL, ACTION_TYPE_LABEL, baseName, isKindleReport, summarizeReport } from "./lib/report";
 
 function Section({
   title,
@@ -41,6 +41,7 @@ function Section({
 /** What a write did on the Kobo: actions done, warnings, errors. Reusable after any write. */
 export function ReconcileReportView({ report }: { report: ReconcileReport }) {
   const summary = summarizeReport(report);
+  const kindle = isKindleReport(report);
   return (
     <div className="space-y-3" data-testid="reconcile-report">
       <p className="text-sm text-muted-foreground">{summary.text}</p>
@@ -57,11 +58,17 @@ export function ReconcileReportView({ report }: { report: ReconcileReport }) {
               {e.path ? <code className="ml-1 text-xs break-all opacity-80">{e.path}</code> : null}
             </li>
           ))}
-          <li className="text-muted-foreground">
-            I dati della libreria sono stati salvati. Per completare l&rsquo;allineamento accendi il
-            Kobo, collegalo al Wi-Fi ed esegui{" "}
-            <code className="rounded bg-muted px-1 py-0.5 text-xs">elib sync</code>.
-          </li>
+          {kindle ? (
+            <li className="text-muted-foreground">
+              Il libro è nella libreria. Per riprovare usa «Invia al Kindle» dal menu del libro.
+            </li>
+          ) : (
+            <li className="text-muted-foreground">
+              I dati della libreria sono stati salvati. Per completare l&rsquo;allineamento accendi il
+              Kobo, collegalo al Wi-Fi ed esegui{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-xs">elib sync</code>.
+            </li>
+          )}
         </Section>
       ) : null}
 
@@ -82,7 +89,7 @@ export function ReconcileReportView({ report }: { report: ReconcileReport }) {
 
       {report.actions.length > 0 ? (
         <Section
-          title={`Operazioni sul Kobo (${report.actions.length})`}
+          title={`${kindle ? "Invio al Kindle" : "Operazioni sul Kobo"} (${report.actions.length})`}
           tone="neutral"
           icon={<CheckCircle2Icon className="size-4 text-status-read" />}
         >

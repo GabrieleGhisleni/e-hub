@@ -25,6 +25,7 @@ import { EMPTY_BULK, buildBulkPatch, describeBulkPatch, type BulkFormState } fro
 import { friendlyMessage } from "./lib/errors";
 import { collectTags, type TagUsage } from "./lib/tags";
 import { announceError, announceWrite } from "./notify";
+import { useEreader } from "./ereader";
 
 const KEEP = "__keep__";
 
@@ -46,6 +47,7 @@ export function BulkEditDialog({
   onApplied: () => void;
   onDeleted: (remainingIds: readonly string[]) => void;
 }) {
+  const kindle = useEreader() === "kindle";
   const [state, setState] = useState<BulkFormState>(EMPTY_BULK);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -129,9 +131,9 @@ export function BulkEditDialog({
               Eliminare {count === 1 ? "il libro selezionato" : `i ${count} libri selezionati`}?
             </DialogTitle>
             <DialogDescription>
-              La cancellazione è irreversibile. Se i libri sono sul Kobo, perderai anche i loro
-              progressi e le loro annotazioni sul dispositivo. Gli EPUB nella cache restano
-              disponibili.
+              {kindle
+                ? "La cancellazione è irreversibile. Sul Kindle i libri restano: toglili da Amazon, in «Gestisci contenuti e dispositivi»."
+                : "La cancellazione è irreversibile. Se i libri sono sul Kobo, perderai anche i loro progressi e le loro annotazioni sul dispositivo. Gli EPUB nella cache restano disponibili."}
             </DialogDescription>
           </DialogHeader>
           <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
@@ -213,7 +215,7 @@ export function BulkEditDialog({
           <Field
             label="Stato"
             htmlFor="bulk-status"
-            hint={state.topic !== "" ? "Cambiare argomento aggiorna la serie sul Kobo." : undefined}
+            hint={state.topic !== "" && !kindle ? "Cambiare argomento aggiorna la serie sul Kobo." : undefined}
           >
             <Select
               value={state.status === "" ? KEEP : state.status}

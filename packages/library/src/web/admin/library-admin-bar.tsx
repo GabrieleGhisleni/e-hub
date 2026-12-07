@@ -21,6 +21,7 @@ import {
 } from "@ehub/ui/components/dropdown-menu";
 import { useLibrarySelection } from "@library/selection";
 import { BulkEditDialog } from "./bulk-edit-dialog";
+import { useEreader } from "./ereader";
 import { KoboQueueStatus } from "./kobo-queue-status";
 import { ZlibrarySearchSheet } from "./zlibrary-search-sheet";
 import { collectTags } from "./lib/tags";
@@ -33,6 +34,7 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
   const navigate = useNavigate();
   const [bulkOpen, setBulkOpen] = useState(false);
   const [zlibraryOpen, setZlibraryOpen] = useState(false);
+  const ereader = useEreader();
   const count = selection.selectedIds.size;
   const selectedBooks = useMemo(
     () => index.books.filter((b) => selection.selectedIds.has(b.id)),
@@ -49,7 +51,7 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
       aria-label="Strumenti di amministrazione"
       className="flex flex-wrap items-center justify-end gap-x-1 gap-y-1 text-sm"
     >
-      <KoboQueueStatus />
+      {ereader === "kobo" ? <KoboQueueStatus /> : null}
       {selection.selecting ? (
         <>
           <span className="tabular-nums text-muted-foreground" aria-live="polite">

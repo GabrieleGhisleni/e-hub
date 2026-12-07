@@ -10,6 +10,8 @@ import {
   BulkUpdateResponseSchema,
   CoverCandidatesResponseSchema,
   DeleteBookResponseSchema,
+  SendToKindleResponseSchema,
+  type SendToKindleResponse,
   DeleteTopicResponseSchema,
   SaveNotesResponseSchema,
   SummarizeResponseSchema,
@@ -156,6 +158,10 @@ export const adminApi = {
 
   updateBook(id: string, patch: BookPatch): Promise<BookWriteResponse> {
     return written(request("PATCH", apiPaths.book(id), BookWriteResponseSchema, patch));
+  },
+
+  sendToKindle(id: string): Promise<SendToKindleResponse> {
+    return request("POST", apiPaths.bookKindle(id), SendToKindleResponseSchema);
   },
 
   deleteBook(id: string): Promise<DeleteBookResponse> {

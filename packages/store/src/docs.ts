@@ -63,6 +63,7 @@ export const DATA_TABLES = [
   "explorations",
   "chats",
   "kobo_queue",
+  "user_settings",
 ] as const;
 
 const TABLE = /^[a-z][a-z0-9_]*$/;

@@ -6,6 +6,7 @@ import {
   type Services,
   silentLogger,
 } from "../../../src/node/services/index.ts";
+import { noKindleMailer } from "../../../src/node/kindle/index.ts";
 import { API_LIMITS, emptyReconcileReport } from "../../../src/shared/api.ts";
 
 const CONFIG = {
@@ -19,7 +20,12 @@ export function fakeServices(overrides: Partial<Services> = {}): Services {
     throw new Error("not used in this test");
   };
   return {
-    ctx: { logger: silentLogger, cacheDir: "/nonexistent-cache" } as unknown as ServiceContext,
+    ctx: {
+      logger: silentLogger,
+      cacheDir: "/nonexistent-cache",
+      kindle: noKindleMailer,
+      readerSettings: async () => ({ ereader: "kobo", kindleEmail: null }),
+    } as unknown as ServiceContext,
     analyzeUpload: unused,
     readUploadCover: unused,
     discardUpload: unused,
@@ -30,6 +36,7 @@ export function fakeServices(overrides: Partial<Services> = {}): Services {
     updateBook: unused,
     bulkUpdate: unused,
     deleteBook: unused,
+    sendToKindle: unused,
     saveBookNotes: unused,
     coverCandidates: unused,
     readBookCoverCandidate: unused,

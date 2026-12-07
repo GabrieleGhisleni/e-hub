@@ -13,6 +13,7 @@ import type {
   DeleteBookResponse,
   DeleteTopicResponse,
   SaveNotesRequest,
+  SendToKindleResponse,
   SaveNotesResponse,
   SummarizeRequest,
   SummarizeResponse,
@@ -20,7 +21,7 @@ import type {
   TopicsResponse,
   UploadResponse,
 } from "../../shared/api.ts";
-import { bulkUpdate, createBook, deleteBook, updateBook } from "./books.ts";
+import { bulkUpdate, createBook, deleteBook, sendToKindle, updateBook } from "./books.ts";
 import type { ServiceContext } from "./context.ts";
 import {
   type SetCoverInput,
@@ -57,6 +58,7 @@ export {
   bulkUpdate,
   createBook,
   deleteBook,
+  sendToKindle,
   updateBook,
 } from "./books.ts";
 export {
@@ -118,6 +120,8 @@ export interface Services {
   updateBook(id: string, patch: BookPatch): Promise<BookWriteResponse>;
   bulkUpdate(request: BulkUpdateRequest): Promise<BulkUpdateResponse>;
   deleteBook(id: string): Promise<DeleteBookResponse>;
+  /** Mails the book's EPUB to the current user's Kindle again. */
+  sendToKindle(id: string): Promise<SendToKindleResponse>;
   coverCandidates(id: string): Promise<CoverCandidatesResponse>;
   readBookCoverCandidate(id: string, source: string): Promise<Uint8Array>;
   setBookCover(id: string, input: SetCoverInput): Promise<BookWriteResponse>;
@@ -152,6 +156,7 @@ export function createServices(ctx: ServiceContext): Services {
     updateBook: (id, patch) => updateBook(ctx, id, patch),
     bulkUpdate: (request) => bulkUpdate(ctx, request),
     deleteBook: (id) => deleteBook(ctx, id),
+    sendToKindle: (id) => sendToKindle(ctx, id),
     coverCandidates: (id) => coverCandidates(ctx, id),
     readBookCoverCandidate: (id, source) => readBookCoverCandidate(ctx, id, source),
     setBookCover: (id, input) => setBookCover(ctx, id, input),

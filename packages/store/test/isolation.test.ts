@@ -110,6 +110,19 @@ describe("user isolation (libSQL in memory, hosted backend)", () => {
     expect((await docs.forUser("userB").list("topics")).map((d) => d.data)).toEqual([{ topics: ["b"] }]);
   });
 
+  it("the e-reader choice is one user_settings row per user", async () => {
+    const { docs } = await setup();
+    await runAsUser("userA", () => writeFileAtomic("/x/lib/reader.json", '{"ereader":"kindle","kindleEmail":"a@kindle.com"}'));
+    await runAsUser("userB", async () => {
+      expect(await readTextIfExists("/x/lib/reader.json")).toBeNull();
+      await writeFileAtomic("/x/lib/reader.json", '{"ereader":"kobo","kindleEmail":null}');
+    });
+    expect((await docs.forUser("userA").list("user_settings")).map((d) => [d.id, d.data])).toEqual([
+      ["reader", { ereader: "kindle", kindleEmail: "a@kindle.com" }],
+    ]);
+    expect((await docs.forUser("userB").get("user_settings", "reader"))?.data).toEqual({ ereader: "kobo", kindleEmail: null });
+  });
+
   it("files in R2 live under users/<id>/ and are invisible to others", async () => {
     const { blobs } = await setup();
     await runAsUser("userA", () => writeFileAtomic("/x/lib/books/ab12cd34/cover.webp", new Uint8Array([1, 2])));

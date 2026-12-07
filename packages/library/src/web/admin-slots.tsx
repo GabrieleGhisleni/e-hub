@@ -17,6 +17,7 @@ let NewTopicButton: ComponentType | null = null;
 let ZlibrarySettingsCard: ComponentType | null = null;
 let ZlibrarySearchSheet: ComponentType<ZlibrarySearchSheetProps> | null = null;
 let KeysSettingsCard: ComponentType | null = null;
+let EreaderSettingsCard: ComponentType | null = null;
 let ServicesHealthCard: ComponentType | null = null;
 
 if (__ELIB_ADMIN__) {
@@ -31,6 +32,7 @@ if (__ELIB_ADMIN__) {
   ZlibrarySettingsCard = lazy(() => load().then((m) => ({ default: m.ZlibrarySettingsCard as ComponentType })));
   ServicesHealthCard = lazy(() => load().then((m) => ({ default: m.ServicesHealthCard as ComponentType })));
   KeysSettingsCard = lazy(() => load().then((m) => ({ default: m.KeysSettingsCard as ComponentType })));
+  EreaderSettingsCard = lazy(() => load().then((m) => ({ default: m.EreaderSettingsCard as ComponentType })));
   NewTopicButton = lazy(() => load().then((m) => ({ default: m.NewTopicButton as ComponentType })));
 }
 
@@ -110,6 +112,16 @@ export function KeysSettingsSlot() {
   return (
     <Suspense fallback={null}>
       <KeysSettingsCard />
+    </Suspense>
+  );
+}
+
+/** E-reader card (Kobo or Kindle) for the app settings page (nothing in the public build). */
+export function EreaderSettingsSlot() {
+  if (!EreaderSettingsCard) return null;
+  return (
+    <Suspense fallback={null}>
+      <EreaderSettingsCard />
     </Suspense>
   );
 }

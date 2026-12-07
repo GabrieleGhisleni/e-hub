@@ -1,4 +1,4 @@
-/** Personal keys of the current user (contract in src/shared/settings.ts): LLM router and Groq. */
+/** Personal settings of the current user (contract in src/shared/settings.ts): LLM router, Groq, Z-Library, e-reader. */
 import type { Hono, MiddlewareHandler } from "hono";
 import { currentUserId, readUserSettings, settingsBaseDir, writeUserSettings } from "@ehub/store";
 import {
@@ -6,11 +6,20 @@ import {
   settingsPaths,
   type SettingsResponse,
 } from "../../shared/settings.ts";
+import { readReaderSettings, writeReaderSettings } from "../kindle/index.ts";
 import { zlibraryEnvFrom } from "../zlibrary/index.ts";
 import { jsonBody } from "./http.ts";
 
-async function snapshot(): Promise<SettingsResponse> {
+/** Where the e-reader choice lives (the user's library data dir) and the sender of the Kindle mailer. */
+export interface ReaderRouteOptions {
+  dataDir: string;
+  /** Null when sending to the Kindle is not configured. */
+  kindleFrom: string | null;
+}
+
+async function snapshot(reader: ReaderRouteOptions): Promise<SettingsResponse> {
   const own = await readUserSettings();
+  const choice = await readReaderSettings(reader.dataDir);
   // Without a user (local) `.env.local` is the fallback; in the hosted setup nothing is.
   const env = currentUserId() === null ? process.env : {};
   const source = (personal: boolean, fromEnv: boolean) => (personal ? "personal" : fromEnv ? "env" : null) as
@@ -29,11 +38,12 @@ async function snapshot(): Promise<SettingsResponse> {
       source: source(Boolean(own.groqApiKey), Boolean(env.GROQ_API_KEY?.trim())),
     },
     zlibrary: { baseUrl: own.zlibraryBaseUrl ?? null, defaultBaseUrl: zlibraryEnvFrom().baseUrl },
+    reader: { ...choice, kindleFrom: reader.kindleFrom },
   };
 }
 
-export function registerSettingsRoutes(app: Hono, jsonLimit: MiddlewareHandler): void {
-  app.get(settingsPaths.keys, async (c) => c.json(await snapshot(), 200, { "Cache-Control": "no-store" }));
+export function registerSettingsRoutes(app: Hono, jsonLimit: MiddlewareHandler, reader: ReaderRouteOptions): void {
+  app.get(settingsPaths.keys, async (c) => c.json(await snapshot(reader), 200, { "Cache-Control": "no-store" }));
 
   app.put(settingsPaths.keys, jsonLimit, async (c) => {
     const update = await jsonBody(c, SettingsUpdateSchema);
@@ -52,7 +62,19 @@ export function registerSettingsRoutes(app: Hono, jsonLimit: MiddlewareHandler):
         current.zlibraryBaseUrl,
       ),
     };
-    await writeUserSettings(JSON.parse(JSON.stringify(next)), settingsBaseDir());
-    return c.json(await snapshot(), 200, { "Cache-Control": "no-store" });
+    // The keys file is written only when a key changes (a change of e-reader alone does not touch it).
+    const keys = [update.baseUrl, update.apiKey, update.model, update.groqApiKey, update.zlibraryBaseUrl];
+    if (keys.some((value) => value !== undefined)) {
+      await writeUserSettings(JSON.parse(JSON.stringify(next)), settingsBaseDir());
+    }
+    // The e-reader goes with the user's data (Turso), not in the keys file.
+    if (update.ereader !== undefined || update.kindleEmail !== undefined) {
+      const choice = await readReaderSettings(reader.dataDir);
+      await writeReaderSettings(reader.dataDir, {
+        ereader: apply(update.ereader, choice.ereader) ?? "kobo",
+        kindleEmail: apply(update.kindleEmail, choice.kindleEmail ?? undefined) ?? null,
+      });
+    }
+    return c.json(await snapshot(reader), 200, { "Cache-Control": "no-store" });
   });
 }

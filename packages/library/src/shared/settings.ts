@@ -10,12 +10,25 @@ const MirrorUrl = z.url({ protocol: /^https?$/ });
 const clearable = <T extends z.ZodType>(schema: T) =>
   z.union([schema, z.literal("").transform(() => null), z.null()]).optional();
 
+/** Amazon's Send to Kindle addresses (`…@kindle.com`, `…@free.kindle.com`, `…@kindle.cn`). */
+export const KindleEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Indirizzo email non valido.").regex(/@(free\.)?kindle\.(com|cn)$/, "L'indirizzo del Kindle finisce con @kindle.com."));
+
+export const EreaderSchema = z.enum(["kobo", "kindle"]);
+export type Ereader = z.infer<typeof EreaderSchema>;
+
 export const SettingsUpdateSchema = z.object({
   baseUrl: clearable(z.url()),
   apiKey: clearable(z.string().min(1)),
   model: clearable(z.string().min(1)),
   groqApiKey: clearable(z.string().min(1)),
   zlibraryBaseUrl: clearable(MirrorUrl),
+  /** `null` goes back to the default (Kobo). */
+  ereader: clearable(EreaderSchema),
+  kindleEmail: clearable(KindleEmailSchema),
 });
 export type SettingsUpdate = z.input<typeof SettingsUpdateSchema>;
 
@@ -30,6 +43,15 @@ export const SettingsResponseSchema = z.object({
   groq: z.object({ hasKey: z.boolean(), source: z.enum(["personal", "env"]).nullable() }),
   /** `baseUrl`: the personal mirror (null = default); `defaultBaseUrl`: the one used without it. */
   zlibrary: z.object({ baseUrl: z.string().nullable(), defaultBaseUrl: z.string() }),
+  /**
+   * The user's e-reader. `kindleFrom`: the address the server mails from, to approve on Amazon (null: sending to the
+   * Kindle is not configured on this server).
+   */
+  reader: z.object({
+    ereader: EreaderSchema,
+    kindleEmail: z.string().nullable(),
+    kindleFrom: z.string().nullable(),
+  }),
 });
 export type SettingsResponse = z.infer<typeof SettingsResponseSchema>;
 

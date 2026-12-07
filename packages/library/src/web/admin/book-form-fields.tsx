@@ -15,6 +15,7 @@ import type { BookFormState, FormErrors } from "./lib/book-form";
 import { addItem, addTags, suggestTags, type TagUsage } from "./lib/tags";
 import { NewTopicButton } from "./new-topic-button";
 import { TokenInput } from "./token-input";
+import { useEreader } from "./ereader";
 
 export function Field({
   label,
@@ -169,6 +170,7 @@ export function BookFormFields({
   errors,
   disabled,
 }: BookFormFieldsProps) {
+  const kindle = useEreader() === "kindle";
   const set = useMemo(
     () =>
       <K extends keyof BookFormState>(key: K, v: BookFormState[K]) =>
@@ -192,7 +194,7 @@ export function BookFormFields({
         label="Autori"
         htmlFor={id("authors")}
         error={errors.authors}
-        hint="Invio per aggiungerne un altro. Il primo dà il nome al file sul Kobo."
+        hint={kindle ? "Invio per aggiungerne un altro." : "Invio per aggiungerne un altro. Il primo dà il nome al file sul Kobo."}
         className="sm:col-span-2"
       >
         <TokenInput

@@ -19,6 +19,7 @@ import { adminApi } from "./api";
 import { AdminPage } from "./admin-page";
 import { friendlyMessage } from "./lib/errors";
 import { announceError, announceWrite } from "./notify";
+import { useEreader } from "./ereader";
 
 function bookCountText(n: number): string {
   return n === 1 ? "1 libro" : `${n} libri`;
@@ -131,6 +132,7 @@ function TopicRow({
 }
 
 export function TopicsPage() {
+  const kindle = useEreader() === "kindle";
   const [topics, setTopics] = useState<TopicUsage[] | null>(null);
   const [loadError, setLoadError] = useState<Error | null>(null);
   const [newLabel, setNewLabel] = useState("");
@@ -211,7 +213,11 @@ export function TopicsPage() {
   return (
     <AdminPage
       title="Argomenti"
-      intro="L’argomento di un libro diventa la serie del libro sul Kobo. Rinominare un argomento aggiorna la serie dei suoi libri sul Kobo; i libri non cambiano."
+      intro={
+        kindle
+          ? "Gli argomenti ordinano la libreria. Sul Kindle non compaiono: Amazon non permette di creare raccolte dall’esterno."
+          : "L’argomento di un libro diventa la serie del libro sul Kobo. Rinominare un argomento aggiorna la serie dei suoi libri sul Kobo; i libri non cambiano."
+      }
     >
       {loadError ? (
         <ErrorState
@@ -271,7 +277,7 @@ export function TopicsPage() {
             <AlertDialogTitle>Eliminare «{toDelete?.label}»?</AlertDialogTitle>
             <AlertDialogDescription>
               {toDelete && toDelete.bookCount > 0
-                ? `${bookCountText(toDelete.bookCount)} ${toDelete.bookCount === 1 ? "verrà spostato" : "verranno spostati"} in «${unsortedLabel}», e la loro serie cambierà sul Kobo.`
+                ? `${bookCountText(toDelete.bookCount)} ${toDelete.bookCount === 1 ? "verrà spostato" : "verranno spostati"} in «${unsortedLabel}»${kindle ? "." : ", e la loro serie cambierà sul Kobo."}`
                 : "Nessun libro usa questo argomento."}
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -17,6 +17,7 @@ import {
   type CreateBookRequest,
   CreateBookRequestSchema,
   type DeleteBookResponse,
+  type SendToKindleResponse,
 } from "../../shared/api.ts";
 import { emptyReconcileReport } from "../../shared/api.ts";
 import { generateBookId } from "../../shared/ids.ts";
@@ -24,6 +25,7 @@ import { type Book, BookSchema } from "../../shared/schema.ts";
 import { cachedEpubPath, cachedKepubPath, ensureDir, isNonEmptyFile } from "../cache/index.ts";
 import { pushEpub } from "../cache/remote.ts";
 import { placeholderCover, saveCover } from "../covers/index.ts";
+import { sendBookToKindle } from "../kindle/index.ts";
 import { enqueueBooks, koboAllowed, koboReachable, reconcileOrQueue, removeBookFiles } from "../kobo/index.ts";
 import { KepubifyError, convertToKepub } from "../kepub/index.ts";
 import {
@@ -89,6 +91,9 @@ async function createBookLocked(
 ): Promise<BookWriteResponse> {
   const analysis = await readAnalysis(dir);
   const state = await readState(dir);
+  // A Kindle user gets the EPUB by email: no KEPUB, no Kobo.
+  const reader = await ctx.readerSettings();
+  const kindle = reader.ereader === "kindle";
 
   // Retry after success (or after a crash right after book.json): answer with the existing book.
   if (
@@ -108,7 +113,8 @@ async function createBookLocked(
       throw error;
     }
     if (state.status !== "created") await finishStaging(dir, state.bookId);
-    return { book, report: await reconcileOrQueue(ctx.kobo, [book.id]) };
+    // The Kindle got it the first time (or «Invia al Kindle» sends it again): a retry does not mail it twice.
+    return { book, report: kindle ? emptyReconcileReport() : await reconcileOrQueue(ctx.kobo, [book.id]) };
   }
 
   const topics = await loadTopics(ctx);
@@ -131,7 +137,7 @@ async function createBookLocked(
     await copyFile(path.join(dir, STAGED_EPUB), epub);
     await pushEpub(ctx.cacheDir, id);
     const kepub = cachedKepubPath(ctx.cacheDir, id);
-    if (!(await isNonEmptyFile(kepub))) {
+    if (!kindle && !(await isNonEmptyFile(kepub))) {
       try {
         await convertToKepub(epub, kepub, ctx.kobo.kepubify);
       } catch (error) {
@@ -160,7 +166,10 @@ async function createBookLocked(
   }
   await finishStaging(dir, id);
   // 4. Kobo: KEPUB and series metadata. Errors stay in the report; `elib sync` finishes what did not reach the Kobo.
-  const report = await reconcileOrQueue(ctx.kobo, [id]);
+  //    Kindle: the EPUB by email; a failed send stays in the report too («Invia al Kindle» retries it).
+  const report = kindle
+    ? await sendBookToKindle(ctx, book, reader.kindleEmail)
+    : await reconcileOrQueue(ctx.kobo, [id]);
   ctx.logger.info(`book ${id} created: ${book.title}`);
   return { book, report };
 }
@@ -305,6 +314,25 @@ export function applyBulkPatch(book: Book, patch: BulkUpdateRequest["patch"]): B
     else if (book.tags !== undefined) delete next.tags;
   }
   return next;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Send to Kindle
+// ---------------------------------------------------------------------------------------------
+
+/** Mails the book's EPUB to the current user's Kindle again («Invia al Kindle»). */
+export async function sendToKindle(ctx: ServiceContext, id: string): Promise<SendToKindleResponse> {
+  assertValidBookId(id);
+  const reader = await ctx.readerSettings();
+  if (reader.ereader !== "kindle") {
+    throw badRequest("not-kindle", "Il tuo lettore di ebook non è un Kindle: puoi sceglierlo in Impostazioni.");
+  }
+  const book = await loadBook(ctx, id);
+  const report = await sendBookToKindle(ctx, book, reader.kindleEmail);
+  const failure = report.errors[0];
+  if (failure) throw new ServiceError("kindle-failed", 502, failure.message, { details: { report } });
+  ctx.logger.info(`book ${id} sent to the Kindle`);
+  return { id, report };
 }
 
 // ---------------------------------------------------------------------------------------------

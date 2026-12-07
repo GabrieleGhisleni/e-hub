@@ -29,6 +29,7 @@ import { announceWrite } from "./notify";
 import { showReport } from "./report-store";
 import { useAdminIndexData } from "./use-admin-data";
 import { libraryPath } from "@library/lib/paths";
+import { useEreader } from "./ereader";
 
 const MIB = 1024 * 1024;
 // Leave room for the multipart envelope under Cloudflare's hosted request limit.
@@ -131,6 +132,7 @@ function Notice({
 }
 
 function UploadForm({ upload, onCancel }: { upload: UploadResponse; onCancel: () => void }) {
+  const kindle = useEreader() === "kindle";
   const navigate = useNavigate();
   const { topics, allTags } = useAdminIndexData();
   const initial = useMemo(
@@ -345,7 +347,7 @@ function UploadForm({ upload, onCancel }: { upload: UploadResponse; onCancel: ()
             {busy ? (
               <>
                 <Loader2Icon className="animate-spin" />
-                Conversione e invio al Kobo…
+                {kindle ? "Invio al Kindle…" : "Conversione e invio al Kobo…"}
               </>
             ) : failure ? (
               <>

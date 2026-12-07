@@ -6,6 +6,7 @@ import { silentLogger } from "../../../src/node/services/context.ts";
 import type { ServiceContext } from "../../../src/node/services/context.ts";
 import { type TempDataDir, makeTempDataDir } from "../../helpers/data-dir.ts";
 import { fakeServices } from "./security.test.ts";
+import { noKindleMailer } from "../../../src/node/kindle/index.ts";
 
 let tmp: TempDataDir;
 beforeEach(async () => {
@@ -17,7 +18,7 @@ const CONFIG = { server: { port: 8787, allowedOrigins: ["http://127.0.0.1:5173"]
 
 function appFor(dataDir: string) {
   const services = fakeServices({
-    ctx: { logger: silentLogger, cacheDir: "/nonexistent-cache", dataDir } as unknown as ServiceContext,
+    ctx: { kindle: noKindleMailer, readerSettings: async () => ({ ereader: "kobo" as const, kindleEmail: null }), logger: silentLogger, cacheDir: "/nonexistent-cache", dataDir } as unknown as ServiceContext,
     updateBook: async () => {
       await writeBook(dataDir, { id: "ab12cd34", title: "Rinominato", authors: ["Ada Esempio"], topic: "narrativa", status: "to-read" });
       return {} as never;
@@ -66,7 +67,7 @@ describe("hosted site routes", () => {
     await writeBook(tmp.dataDir, { id: "ab12cd34", title: "Il giardino", authors: ["Ada Esempio"], topic: "narrativa", status: "to-read" });
     await saveCover(tmp.dataDir, "ab12cd34", new Uint8Array([1, 2, 3, 4]));
     const services = fakeServices({
-      ctx: { logger: silentLogger, cacheDir: "/nonexistent-cache", dataDir: tmp.dataDir } as unknown as ServiceContext,
+      ctx: { kindle: noKindleMailer, readerSettings: async () => ({ ereader: "kobo" as const, kindleEmail: null }), logger: silentLogger, cacheDir: "/nonexistent-cache", dataDir: tmp.dataDir } as unknown as ServiceContext,
     });
     const app = createApp(services, CONFIG, { access: async (_c, next) => next() }); // the hosted API checks access itself
     const urlFor = async (origin: string) => {

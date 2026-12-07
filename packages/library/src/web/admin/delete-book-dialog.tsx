@@ -15,6 +15,7 @@ import { Button } from "@ehub/ui/components/button";
 import { adminApi } from "./api";
 import { announceError, announceWrite } from "./notify";
 import { libraryPath } from "@library/lib/paths";
+import { useEreader } from "./ereader";
 
 export function DeleteBookDialog({
   book,
@@ -25,6 +26,7 @@ export function DeleteBookDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const kindle = useEreader() === "kindle";
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
 
@@ -48,9 +50,19 @@ export function DeleteBookDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Eliminare «{book.title}»?</AlertDialogTitle>
           <AlertDialogDescription>
-            Il libro, la copertina e la cartella del libro vengono eliminati. Se il libro è sul Kobo,
-            perderai anche i progressi e le annotazioni sul dispositivo. L’operazione è
-            <strong> irreversibile</strong>. L’EPUB resta nella cache.
+            {kindle ? (
+              <>
+                Il libro, la copertina e la cartella del libro vengono eliminati dalla libreria. L’operazione è
+                <strong> irreversibile</strong>. Sul Kindle il libro resta: toglilo da Amazon, in «Gestisci contenuti e
+                dispositivi».
+              </>
+            ) : (
+              <>
+                Il libro, la copertina e la cartella del libro vengono eliminati. Se il libro è sul Kobo,
+                perderai anche i progressi e le annotazioni sul dispositivo. L’operazione è
+                <strong> irreversibile</strong>. L’EPUB resta nella cache.
+              </>
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

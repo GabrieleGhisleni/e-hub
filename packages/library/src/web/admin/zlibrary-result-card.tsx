@@ -10,6 +10,7 @@ import { Skeleton } from "@ehub/ui/components/skeleton";
 import { cn } from "@library/lib/utils";
 import type { ExplorationSummary } from "./explore-client";
 import { ExploreMenu, type ExplorationsState } from "./zlibrary-explore-menu";
+import { useEreader } from "./ereader";
 
 export type BusyKind = "stage" | "explore";
 
@@ -109,6 +110,7 @@ export function ZlibraryResultCard({
   onOpenExploration: (id: string) => void;
   action?: ReactNode;
 }) {
+  const kindle = useEreader() === "kindle";
   const epub = isEpubResult(book);
   const anyBusy = busy !== undefined;
   const description = book.description ? plainText(book.description) : "";
@@ -151,7 +153,11 @@ export function ZlibraryResultCard({
                 size="sm"
                 disabled={!epub || anyBusy}
                 onClick={onStage}
-                title="Aggiungi alla biblioteca: verrà convertito in KEPUB e caricato sul Kobo"
+                title={
+                  kindle
+                    ? "Aggiungi alla biblioteca: verrà inviato al Kindle"
+                    : "Aggiungi alla biblioteca: verrà convertito in KEPUB e caricato sul Kobo"
+                }
               >
                 {busy === "stage" ? <Loader2Icon className="animate-spin" /> : <LibraryIcon />}
                 Biblioteca

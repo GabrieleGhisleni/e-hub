@@ -41,5 +41,7 @@ export interface AdminModule {
   /** Personal AI / Groq keys card of the app settings page. */
   KeysSettingsCard: () => ReactNode;
   ServicesHealthCard: () => ReactNode;
+  /** E-reader card (Kobo or Kindle) of the app settings page. */
+  EreaderSettingsCard: () => ReactNode;
   NewTopicButton: (props: { onCreated?: (topic: { id: string; label: string }) => void }) => ReactNode;
 }

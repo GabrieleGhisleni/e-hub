@@ -18,6 +18,7 @@ const DONE_LABEL: Record<ReconcileAction["type"], [string, string]> = {
   rename: ["file rinominato sul Kobo", "file rinominati sul Kobo"],
   remove: ["elemento rimosso dal Kobo", "elementi rimossi dal Kobo"],
   metadata: ["scheda aggiornata sul Kobo", "schede aggiornate sul Kobo"],
+  send: ["libro inviato al Kindle", "libri inviati al Kindle"],
 };
 
 export const ACTION_TYPE_LABEL: Record<ReconcileAction["type"], string> = {
@@ -25,6 +26,7 @@ export const ACTION_TYPE_LABEL: Record<ReconcileAction["type"], string> = {
   rename: "Rinomina",
   remove: "Rimozione",
   metadata: "Metadati",
+  send: "Invio al Kindle",
 };
 
 export const ACTION_STATUS_LABEL: Record<ReconcileAction["status"], string> = {
@@ -35,6 +37,14 @@ export const ACTION_STATUS_LABEL: Record<ReconcileAction["status"], string> = {
 
 function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
+}
+
+/** A report of a Send to Kindle (a `send` action, or a Kindle error) rather than of the Kobo. */
+export function isKindleReport(report: ReconcileReport): boolean {
+  return (
+    report.actions.some((a) => a.type === "send") ||
+    report.errors.some((e) => e.code.startsWith("kindle-"))
+  );
 }
 
 export function summarizeReport(report: ReconcileReport): ReportSummary {
@@ -51,7 +61,8 @@ export function summarizeReport(report: ReconcileReport): ReportSummary {
   if (report.warnings.length > 0) {
     problems.push(plural(report.warnings.length, "avviso", "avvisi"));
   }
-  let text = parts.length > 0 ? parts.join(", ") : "Nessuna operazione sul Kobo";
+  let text =
+    parts.length > 0 ? parts.join(", ") : isKindleReport(report) ? "Nessun invio al Kindle" : "Nessuna operazione sul Kobo";
   if (problems.length > 0) text += ` · ${problems.join(", ")}`;
   return {
     done: done.length,

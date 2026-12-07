@@ -1,6 +1,6 @@
 import { KeyRound, LogOut } from "lucide-react";
 import { useState } from "react";
-import { KeysSettingsSlot, ServicesHealthSlot, ZlibrarySettingsSlot } from "@ehub/library/web";
+import { EreaderSettingsSlot, KeysSettingsSlot, ServicesHealthSlot, ZlibrarySettingsSlot } from "@ehub/library/web";
 import { Container, PageHeader, ThemeToggle } from "@ehub/ui";
 import { Button } from "@ehub/ui/components/button";
 import { GOOGLE_CLIENT_ID, currentSession, logout } from "../session";
@@ -73,6 +73,7 @@ export function SettingsPage() {
           <Section id="settings-account" title="Account">
             <AccountSection />
           </Section>
+          <EreaderSettingsSlot />
           <ServicesHealthSlot />
           <KeysSettingsSlot />
           <ZlibrarySettingsSlot />

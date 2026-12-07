@@ -24,6 +24,7 @@ import {
 import { friendlyMessage } from "./lib/errors";
 import { announceError, announceWrite } from "./notify";
 import { useAdminIndexData } from "./use-admin-data";
+import { useEreader } from "./ereader";
 
 function EditForm({
   book,
@@ -34,6 +35,7 @@ function EditForm({
   index: SiteIndex | undefined;
   onDone: () => void;
 }) {
+  const kindle = useEreader() === "kindle";
   // Frozen at open time: a refresh of `book` must not turn untouched fields into "edits" (R1-09).
   const [initial] = useState(() => bookToFormState(book));
   const [state, setState] = useState<BookFormState>(initial);
@@ -106,7 +108,7 @@ function EditForm({
         ) : null}
       </div>
       <SheetFooter className="border-t border-border">
-        {moves ? (
+        {moves && !kindle ? (
           <div
             role="status"
             className="flex items-start gap-2.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2.5 text-sm"
@@ -125,7 +127,7 @@ function EditForm({
           {busy ? (
             <>
               <Loader2Icon className="animate-spin" />
-              {moves ? "Salvataggio e aggiornamento del Kobo…" : "Salvataggio…"}
+              {moves && !kindle ? "Salvataggio e aggiornamento del Kobo…" : "Salvataggio…"}
             </>
           ) : (
             "Salva modifiche"

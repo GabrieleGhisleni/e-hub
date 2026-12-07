@@ -6,13 +6,14 @@ import type {
   ReconcileReport,
 } from "../../shared/api.ts";
 
-const ACTION_ORDER: readonly ReconcileActionType[] = ["rename", "upload", "metadata", "remove"];
+const ACTION_ORDER: readonly ReconcileActionType[] = ["rename", "upload", "metadata", "remove", "send"];
 
 const ACTION_TITLES: Record<ReconcileActionType, string> = {
   rename: "Renamed on the Kobo",
   upload: "Uploaded to the Kobo",
   metadata: "Series metadata written",
   remove: "Deleted from the Kobo",
+  send: "Sent to the Kindle",
 };
 
 function actionLine(a: ReconcileAction): string {
@@ -24,6 +25,8 @@ function actionLine(a: ReconcileAction): string {
         ? `${a.to ?? "?"}  (from ${a.from ?? "cache"})`
         : a.type === "metadata"
           ? (a.to ?? "?")
+          : a.type === "send"
+            ? `${a.from ?? "?"} → ${a.to ?? "?"}`
           : (a.from ?? a.to ?? "?");
   return `  ${`[${a.status}]`.padEnd(9)} ${what}${id}`;
 }

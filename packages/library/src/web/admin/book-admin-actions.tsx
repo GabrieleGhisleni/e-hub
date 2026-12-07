@@ -1,5 +1,9 @@
-import { ImageIcon, PencilIcon, SettingsIcon, SparklesIcon, Trash2Icon } from "lucide-react";
+import { ImageIcon, PencilIcon, SendIcon, SettingsIcon, SparklesIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
+import { adminApi } from "./api";
+import { useEreader } from "./ereader";
+import { announceError } from "./notify";
 import { Button } from "@ehub/ui/components/button";
 import {
   DropdownMenu,
@@ -21,6 +25,23 @@ export function BookAdminActions({ book, index, placement }: BookAdminActionsPro
   const setOpen = (name: NonNullable<typeof dialog>) => (open: boolean) =>
     setDialog(open ? name : null);
   const summaryLabel = book.summary ? "Rigenera sintesi" : "Genera sintesi";
+  const ereader = useEreader();
+  const [sending, setSending] = useState(false);
+
+  async function sendToKindle() {
+    setSending(true);
+    try {
+      const { report } = await adminApi.sendToKindle(book.id);
+      const sent = report.actions.find((a) => a.type === "send");
+      toast.success("Libro inviato al Kindle.", {
+        description: sent?.to ? `A ${sent.to}: arriva in qualche minuto.` : undefined,
+      });
+    } catch (error) {
+      announceError("Invio al Kindle non riuscito", error);
+    } finally {
+      setSending(false);
+    }
+  }
 
   if (placement === "cover") {
     return (
@@ -91,6 +112,12 @@ export function BookAdminActions({ book, index, placement }: BookAdminActionsPro
             <SparklesIcon aria-hidden />
             {summaryLabel}
           </DropdownMenuItem>
+          {ereader === "kindle" ? (
+            <DropdownMenuItem disabled={sending} onSelect={() => void sendToKindle()}>
+              <SendIcon aria-hidden />
+              {sending ? "Invio al Kindle…" : "Invia al Kindle"}
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
       <Button
