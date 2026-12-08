@@ -1,4 +1,5 @@
 import {
+  ArrowRightIcon,
   BookOpenIcon,
   ChevronDownIcon,
   HeadphonesIcon,
@@ -7,7 +8,7 @@ import {
   PinOffIcon,
   Trash2Icon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { cn } from "@ehub/ui";
 import { Button } from "@ehub/ui/components/button";
@@ -140,8 +141,12 @@ function NoteBody({
 }) {
   const long = body.length > LONG_NOTE_CHARS;
   const [open, setOpen] = useState(false);
-  const folded = long && !open && !forceOpen && tokens.length === 0;
+  const folded = long && !open && tokens.length === 0;
   const id = useId();
+  useEffect(() => {
+    if (forceOpen) setOpen(true);
+  }, [forceOpen]);
+
   return (
     <div>
       <div
@@ -176,22 +181,25 @@ function IconAction({
   children,
   pressed,
   className,
+  ref,
 }: {
   label: string;
   onClick: () => void;
   children: ReactNode;
   pressed?: boolean;
   className?: string;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       aria-label={label}
       aria-pressed={pressed}
       title={label}
       className={cn(
-        "flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 [&_svg]:size-4",
+        "flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 sm:size-9 [@media(pointer:coarse)]:size-11 [&_svg]:size-4",
         className,
       )}
     >
@@ -217,13 +225,29 @@ export function NoteCard({
   showItem?: boolean;
   /** Briefly highlight (after a jump from the pinned strip or a link). */
   flash?: boolean;
-  /** Published site: no pin/edit/delete. */
+  /** Hide editing controls when showing the demo. */
   readOnly?: boolean;
   store?: NotesStore;
 }) {
   const [mode, setMode] = useState<"view" | "edit" | "confirm-delete">("view");
+  const editAction = useRef<HTMLButtonElement>(null);
+  const deleteAction = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<"edit" | "confirm-delete" | null>(null);
   const Icon = MODULE_ICONS[note.item.module];
   const edited = note.updatedAt !== note.createdAt;
+
+  const openAction = (action: "edit" | "confirm-delete") => {
+    returnFocus.current = action;
+    setMode(action);
+  };
+  const closeAction = () => setMode("view");
+
+  useLayoutEffect(() => {
+    if (mode !== "view" || !returnFocus.current) return;
+    const action = returnFocus.current === "edit" ? editAction : deleteAction;
+    action.current?.focus({ preventScroll: true });
+    returnFocus.current = null;
+  }, [mode]);
 
   return (
     <article
@@ -231,7 +255,7 @@ export function NoteCard({
       tabIndex={-1}
       aria-label={`Nota del ${formatNoteDate(note.createdAt)}`}
       className={cn(
-        "group/note relative scroll-mt-28 rounded-xl border bg-card px-4 pt-3 pb-2 outline-none transition-[border-color,box-shadow,background-color] duration-500 sm:px-5",
+        "relative scroll-mt-28 rounded-xl border bg-card px-4 pt-3 pb-2 outline-none transition-[border-color,box-shadow,background-color] duration-500 focus-visible:ring-2 focus-visible:ring-ring/40 sm:px-5",
         note.pinned ? "border-brand/35" : "border-border",
         flash && "bg-brand-soft/60 ring-3 ring-brand/30",
       )}
@@ -239,7 +263,7 @@ export function NoteCard({
       {showItem ? (
         <Link
           to={`${note.item.href}#${noteAnchor(note.id)}`}
-          className="mb-2 flex min-w-0 items-center gap-2 rounded-md text-sm outline-none hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="group/source -mt-2 mb-1 flex min-h-11 min-w-0 items-center gap-2 rounded-md text-sm outline-none hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/40"
         >
           <span
             data-module={note.item.module}
@@ -248,12 +272,15 @@ export function NoteCard({
           >
             <Icon aria-hidden className="size-3.5" />
           </span>
-          <span className="min-w-0 truncate font-medium">{note.item.title}</span>
+          <span className="min-w-0 truncate font-medium underline-offset-4 group-hover/source:underline">
+            {note.item.title}
+          </span>
           {note.item.subtitle ? (
             <span className="hidden min-w-0 shrink truncate text-muted-foreground sm:inline">
               · {note.item.subtitle}
             </span>
           ) : null}
+          <ArrowRightIcon aria-hidden className="ml-auto size-4 shrink-0 text-brand" />
         </Link>
       ) : null}
 
@@ -267,9 +294,9 @@ export function NoteCard({
             submitLabel="Salva"
             onSubmit={(body) => {
               store.update(note.id, { body });
-              setMode("view");
+              closeAction();
             }}
-            onCancel={() => setMode("view")}
+            onCancel={closeAction}
           />
         </div>
       ) : (
@@ -290,12 +317,15 @@ export function NoteCard({
 
         {mode === "confirm-delete" ? (
           <div
-            className="flex items-center gap-2 text-sm"
+            className="flex flex-wrap items-center gap-2 text-sm"
             role="group"
             aria-label="Conferma eliminazione"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") closeAction();
+            }}
           >
             <span className="text-muted-foreground">Eliminare la nota?</span>
-            <Button size="sm" variant="ghost" onClick={() => setMode("view")} autoFocus>
+            <Button size="sm" variant="ghost" onClick={closeAction} autoFocus>
               Annulla
             </Button>
             <Button size="sm" variant="destructive" onClick={() => store.remove(note.id)}>
@@ -303,7 +333,7 @@ export function NoteCard({
             </Button>
           </div>
         ) : mode === "view" && !readOnly ? (
-          <div className="-mr-2 flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within/note:opacity-100 sm:group-hover/note:opacity-100">
+          <div className="-mr-2 ml-auto flex items-center gap-0.5">
             <IconAction
               label={note.pinned ? "Togli dalle fissate" : "Fissa la nota"}
               pressed={note.pinned}
@@ -312,12 +342,13 @@ export function NoteCard({
             >
               {note.pinned ? <PinOffIcon /> : <PinIcon />}
             </IconAction>
-            <IconAction label="Modifica" onClick={() => setMode("edit")}>
+            <IconAction ref={editAction} label="Modifica nota" onClick={() => openAction("edit")}>
               <PencilIcon />
             </IconAction>
             <IconAction
-              label="Elimina"
-              onClick={() => setMode("confirm-delete")}
+              ref={deleteAction}
+              label="Elimina nota"
+              onClick={() => openAction("confirm-delete")}
               className="hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2Icon />

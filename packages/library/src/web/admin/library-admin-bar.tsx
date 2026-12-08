@@ -47,6 +47,7 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
   const kobo = ereader === "kobo";
   const queue = useKoboQueue(kobo);
   const wide = useMediaQuery(WIDE_SCREEN, true);
+  const canSelect = index.books.length > 0;
   const count = selection.selectedIds.size;
   const selectedBooks = useMemo(
     () => index.books.filter((b) => selection.selectedIds.has(b.id)),
@@ -83,10 +84,12 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
           {kobo && !selection.selecting ? <DropdownMenuSeparator /> : null}
           {selection.selecting ? null : (
             <>
-              <DropdownMenuItem onSelect={() => selection.setSelecting(true)}>
-                <CheckSquareIcon />
-                Seleziona
-              </DropdownMenuItem>
+              {canSelect ? (
+                <DropdownMenuItem onSelect={() => selection.setSelecting(true)}>
+                  <CheckSquareIcon />
+                  Seleziona
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem onSelect={() => navigate(libraryPath("admin/topics"))}>
                 <FolderTreeIcon />
                 Argomenti
@@ -160,10 +163,12 @@ export function LibraryAdminBar({ index, visibleBooks }: LibraryAdminBarProps) {
         <>
           {wide ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => selection.setSelecting(true)}>
-                <CheckSquareIcon />
-                Seleziona
-              </Button>
+              {canSelect ? (
+                <Button variant="ghost" size="sm" onClick={() => selection.setSelecting(true)}>
+                  <CheckSquareIcon />
+                  Seleziona
+                </Button>
+              ) : null}
               <Button asChild variant="ghost" size="sm">
                 <Link to={libraryPath("admin/topics")}>
                   <FolderTreeIcon />

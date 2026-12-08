@@ -1,8 +1,9 @@
+import { useLocation } from "react-router";
 import type { BookCard as BookCardData } from "@shared/schema";
 import { useDragReorder } from "@ehub/ui";
 import { Skeleton } from "@ehub/ui/components/skeleton";
 import { useLibrarySelection } from "@library/selection";
-import { BookCard } from "./book-card";
+import { BookCard, type FromLibraryState } from "./book-card";
 
 const GRID =
   "grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-11 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 2xl:gap-x-8";
@@ -21,6 +22,12 @@ export function BookGrid({
   onMove?: (id: string, target: string) => void;
 }) {
   const selection = useLibrarySelection();
+  const { search } = useLocation();
+  const from: FromLibraryState = {
+    fromLibrary: true,
+    search: librarySearch,
+    restoreScroll: search === librarySearch,
+  };
   const { itemProps } = useDragReorder(onMove ?? (() => undefined), onMove !== undefined && !selection.selecting);
   return (
     <ul className={GRID} aria-label="Libri">
@@ -32,7 +39,7 @@ export function BookGrid({
         >
           <BookCard
             book={book}
-            librarySearch={librarySearch}
+            from={from}
             eager={i < EAGER_COUNT}
             selectable={selection.selecting}
             selected={selection.selectedIds.has(book.id)}

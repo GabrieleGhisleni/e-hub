@@ -16,6 +16,11 @@ export const NOTES_PATH = "/notes";
 /** Above this many notes the thread offers a search field. */
 const SEARCH_THRESHOLD = 5;
 
+function scrollToNote(element: HTMLElement, block: ScrollLogicalPosition) {
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  element.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth", block });
+}
+
 /** Scrolls to a note and highlights it for a moment. Also runs for `#nota-<id>` in the URL on arrival. */
 export function useNoteFlash(ready: boolean) {
   const { hash } = useLocation();
@@ -24,7 +29,7 @@ export function useNoteFlash(ready: boolean) {
   const jumpTo = useCallback((id: string, focus = true) => {
     const el = document.getElementById(noteAnchor(id));
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    scrollToNote(el, "center");
     if (focus) el.focus({ preventScroll: true });
     setFlashId(id);
   }, []);
@@ -74,7 +79,7 @@ export function NoteThread({
   const pinned = notes.filter((note) => note.pinned);
   const { flashId, jumpTo } = useNoteFlash(notes.length > 0);
 
-  // Published site: nothing to show for an item without notes.
+  // The demo only shows threads with example notes.
   if (meta.readOnly && notes.length === 0) return null;
 
   return (
@@ -93,7 +98,7 @@ export function NoteThread({
             className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight text-balance"
           >
             <MessageSquareTextIcon aria-hidden className="size-5 text-brand" />
-            Le mie note
+            {meta.readOnly ? "Note" : "Le mie note"}
             {notes.length > 0 ? (
               <span className="font-sans text-base font-normal text-muted-foreground tabular-nums">
                 ({notes.length})
@@ -133,7 +138,7 @@ export function NoteThread({
                     // After clearing the search the note is rendered again; jump on the next frame.
                     requestAnimationFrame(() => jumpTo(note.id));
                   }}
-                  className="line-clamp-2 w-full rounded-md px-2 py-1 text-left text-sm text-foreground/90 outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring/40"
+                  className="line-clamp-2 min-h-9 w-full rounded-md px-2 py-1 text-left text-sm text-foreground/90 outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring/40 [@media(pointer:coarse)]:min-h-11"
                 >
                   {markdownPreview(note.body)}
                 </button>
@@ -248,10 +253,12 @@ export function NotesJumpLink({
       aria-label={iconOnly ? iconLabel : undefined}
       title={iconOnly ? iconLabel : undefined}
       onClick={(event) => {
-        event.preventDefault();
         const section = document.getElementById(NOTES_SECTION_ID);
-        section?.scrollIntoView({ behavior: "smooth", block: "start" });
-        section?.querySelector("textarea")?.focus({ preventScroll: true });
+        const target = notes.length === 0 ? section?.querySelector("textarea") : section;
+        if (!target) return;
+        event.preventDefault();
+        target.focus({ preventScroll: true });
+        scrollToNote(target, "start");
       }}
       className={cn(
         "inline-flex items-center border border-brand/30 bg-brand-soft text-sm font-medium text-brand outline-none transition-colors hover:border-brand/60 focus-visible:ring-3 focus-visible:ring-ring/40",

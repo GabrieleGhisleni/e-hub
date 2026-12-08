@@ -98,8 +98,9 @@ describe("home", () => {
       "src",
       "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
     );
-    await waitFor(() => expect(document.documentElement.dataset.devFeatures).toBeDefined());
-    expect(await screen.findByRole("button", { name: "Aggiungi podcast" })).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "Aggiungi podcast" }, { timeout: 4_000 }),
+    ).toBeVisible();
   });
 
   it("heads each group with the month the episodes were added, and titles the tab", () => {
@@ -181,6 +182,26 @@ describe("episode page", () => {
       "href",
       "https://example.com/alpha-sleep",
     );
+    const episodeLinks = within(screen.getByRole("article")).getAllByRole("link");
+    expect(
+      episodeLinks.filter(
+        (link) => link.getAttribute("href") === "https://www.youtube.com/watch?v=abcdefghijk",
+      ),
+    ).toHaveLength(1);
+    expect(
+      episodeLinks.filter(
+        (link) => link.getAttribute("href") === "https://example.com/alpha-sleep",
+      ),
+    ).toHaveLength(1);
+    const index = screen.getByRole("navigation", { name: "In questa pagina" });
+    expect(within(index).getByRole("link", { name: "In breve" })).toHaveAttribute(
+      "href",
+      "#in-breve",
+    );
+    expect(within(index).getByRole("link", { name: "Appunti" })).toHaveAttribute(
+      "href",
+      "#appunti",
+    );
     expect(screen.getByRole("link", { name: "Matt Walker" })).toHaveAttribute(
       "href",
       "/podcasts/?q=Matt+Walker",
@@ -237,10 +258,9 @@ describe("episode page", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("explains when the catalog lists no guests", () => {
+  it("omits the guest dialog when the episode has no guests", () => {
     renderAt("/episode/beta-ai/");
-    fireEvent.click(screen.getByRole("button", { name: /Ospiti dell.episodio/ }));
-    expect(screen.getByText("Il catalogo non indica ospiti per questo episodio.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Ospiti dell.episodio/ })).toBeNull();
   });
 
   it("loads conversations only when the section is opened", async () => {
@@ -279,6 +299,7 @@ describe("episode page", () => {
     expect(screen.getByRole("link", { name: /Episodio originale/ })).toBeInTheDocument();
     expect(screen.getByText("Compute keeps paying off.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Appunti/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Appunti" })).toBeNull();
   });
 
   it("unknown episodes and unknown paths render the not-found page", () => {

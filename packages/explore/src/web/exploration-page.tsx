@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, ArrowRightIcon, SparklesIcon } from "lucide-react";
 import { type MouseEvent, Suspense, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { NoteMarkdown } from "@ehub/notes";
 import { Container, PageHeader } from "@ehub/ui";
 import { Button } from "@ehub/ui/components/button";
@@ -188,6 +188,10 @@ export function ExplorationPage({
   devTools?: boolean;
 }) {
   const { id: rawId = "" } = useParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const catalogSearch = (state as { catalogSearch?: unknown } | null)?.catalogSearch;
+  const fromCatalog = typeof catalogSearch === "string";
   const exploration = useExploration(rawId, store);
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const summaries = useSummaryStatus(rawId, { enabled: devTools, store, updatedAt: exploration?.updatedAt });
@@ -217,11 +221,16 @@ export function ExplorationPage({
 
   const back = (
     <Link
-      to="/explore"
+      to={{ pathname: "/explore", search: fromCatalog ? catalogSearch : "" }}
+      onClick={(event) => {
+        if (!fromCatalog || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        void navigate(-1);
+      }}
       className="group -ml-1 inline-flex items-center gap-1.5 rounded-sm px-1 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-brand"
     >
       <ArrowLeftIcon aria-hidden className="size-4 transition-transform group-hover:-translate-x-0.5" />
-      Tutte le esplorazioni
+      {fromCatalog && catalogSearch ? "Torna ai risultati" : "Tutte le esplorazioni"}
     </Link>
   );
 

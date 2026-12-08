@@ -147,13 +147,13 @@ export function NotesPage({ store = notesStore }: { store?: NotesStore }) {
   const renderHeader = (stacked: boolean) => (
     <PageHeader
       stacked={stacked}
-          compact
-          title="Le mie note"
-          description={
-            all.length === 0
-              ? "Le note che scrivi su libri ed episodi, tutte in un posto."
-              : `${notesCount(all.length)} su ${sourcesLabel(all)}, ${plural(all.filter((n) => n.pinned).length, "fissata", "fissate")}.`
-          }
+      compact
+      title={meta.readOnly ? "Note" : "Le mie note"}
+      description={
+        all.length === 0
+          ? "Le note su libri ed episodi, tutte in un posto."
+          : `${notesCount(all.length)} su ${sourcesLabel(all)}, ${plural(all.filter((n) => n.pinned).length, "fissata", "fissate")}.`
+      }
     />
   );
   const usesPanel = meta.status !== "loading" && all.length > 0;
@@ -205,7 +205,7 @@ export function NotesPage({ store = notesStore }: { store?: NotesStore }) {
                 value={query.q}
                 onChange={(q) => update({ q })}
                 label="Cerca nelle note"
-                placeholder="Cerca nelle note…"
+                placeholder="Cerca note"
               />
             }
           />
@@ -271,7 +271,7 @@ export function NotesPage({ store = notesStore }: { store?: NotesStore }) {
                   <section aria-labelledby="notes-all">
                     {pinnedOnTop.length > 0 ? (
                       <h2 id="notes-all" className="eyebrow mb-3">
-                        Tutte le note
+                        Altre note
                       </h2>
                     ) : (
                       <h2 id="notes-all" className="sr-only">

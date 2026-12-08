@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Link, NavLink } from "react-router";
 import { cn, Container, Logo } from "@ehub/ui";
 import { LogIn } from "lucide-react";
@@ -41,8 +42,25 @@ function AccountLink() {
 }
 
 export function SiteHeader() {
+  const header = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const element = header.current;
+    if (!element) return;
+    const styles = document.documentElement.style;
+    const updateHeight = () =>
+      styles.setProperty("--site-header-height", `${element.getBoundingClientRect().height}px`);
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      styles.removeProperty("--site-header-height");
+    };
+  }, []);
+
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+    <header ref={header} className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <Container className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 pt-2 sm:min-h-16 sm:grid-cols-[1fr_auto_1fr] sm:py-0">
         <Link to="/" className="w-fit rounded-md py-1" aria-label="e-hub, torna alla home">
           <Logo src={logoUrl} />
@@ -55,7 +73,7 @@ export function SiteHeader() {
                   to={to}
                   className={({ isActive }) =>
                     cn(
-                      "inline-flex min-h-10 items-center whitespace-nowrap border-b-2 px-1 text-sm font-medium sm:min-h-16 sm:px-2",
+                      "inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-1 text-sm font-medium sm:min-h-16 sm:px-2",
                       isActive ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:text-foreground",
                     )
                   }

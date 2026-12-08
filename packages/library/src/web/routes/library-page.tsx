@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { ChartColumnIcon } from "lucide-react";
+import { Link } from "react-router";
 import { BookGrid, BookGridSkeleton } from "@library/components/library/book-grid";
 import { FilterPanel } from "@library/components/library/filter-panel";
 import {
@@ -27,11 +29,12 @@ import type { SiteIndex } from "@shared/schema";
 import { ErrorState, MessageState } from "@library/components/states";
 import { Button } from "@ehub/ui/components/button";
 import { Skeleton } from "@ehub/ui/components/skeleton";
-import { LibraryAdminBarSlot } from "@library/admin-slots";
+import { LibraryAdminBarSlot, useEreaderSlot } from "@library/admin-slots";
 import { topicLabel, useSiteIndex } from "@library/data/site-data";
 import { useDocumentTitle } from "@library/hooks/use-document-title";
 import { useLibraryQuery } from "@library/hooks/use-library-query";
 import { booksCount, resultCountLabel } from "@library/lib/format";
+import { libraryPath } from "@library/lib/paths";
 import {
   type LibraryQuery,
   activeFilterCount,
@@ -116,9 +119,25 @@ export function LibraryPage() {
 
   const heading = query.topic ? topicLabel(index, query.topic) : "Libreria";
   useDocumentTitle(query.topic ? heading : null);
+  // The statistics come from KOReader on the Kobo: with a Kindle there are none.
+  const ereader = useEreaderSlot();
   const librarySearch = libraryQueryString({ ...urlQuery, q: text });
   const filtered = hasActiveFilters(query);
   const activeCount = activeFilterCount(query);
+
+  if (index?.books.length === 0) {
+    return (
+      <Container className="pb-16">
+        <PageHeader compact title="Libreria" />
+        <MessageState
+          title="La libreria è ancora vuota"
+          action={__ELIB_ADMIN__ ? <LibraryAdminBarSlot index={index} visibleBooks={[]} /> : undefined}
+        >
+          {__ELIB_ADMIN__ ? <p>Carica un file EPUB oppure cerca un titolo su Z-Library.</p> : null}
+        </MessageState>
+      </Container>
+    );
+  }
 
   return (
     <Container className="pb-16">
@@ -128,6 +147,16 @@ export function LibraryPage() {
             stacked={stacked}
             compact
             title={heading}
+            actions={
+              ereader === "kobo" ? (
+                <Button asChild variant="ghost" size="sm">
+                  <Link to={libraryPath("stats")}>
+                    <ChartColumnIcon />
+                    Statistiche di lettura
+                  </Link>
+                </Button>
+              ) : null
+            }
             description={
               index ? (
                 <>
@@ -155,7 +184,7 @@ export function LibraryPage() {
         headerAction={
           <ClearFiltersButton
             disabled={activeCount === 0}
-            onClick={() => commit(clearFilters(query))}
+            onClick={() => commit({ ...clearFilters(query), q: query.q })}
           />
         }
         panel={
@@ -179,22 +208,22 @@ export function LibraryPage() {
               onChange={setText}
               inputRef={searchRef}
               label="Cerca per titolo o autore"
-              placeholder="Cerca titolo o autore"
+              placeholder="Titolo o autore"
+              inputClassName={text ? undefined : "pr-3 sm:pr-11"}
             />
           }
         />
 
-        {/* The count shows only while filters narrow the list ("3 di 11 libri"); the admin toolbar shares the row. */}
-        <ActiveFilters
-          summary={index && filtered ? resultCountLabel(visible.length, index.books.length) : null}
-          chips={index ? activeChips(index, query, commit) : []}
-          onClear={() => commit(clearFilters(query))}
-          actions={
-            __ELIB_ADMIN__ && index ? (
-              <LibraryAdminBarSlot index={index} visibleBooks={visible} />
-            ) : undefined
-          }
-        />
+        {index && (filtered || __ELIB_ADMIN__) ? (
+          <ActiveFilters
+            summary={filtered ? resultCountLabel(visible.length, index.books.length) : null}
+            chips={activeChips(index, query, commit)}
+            onClear={() => commit(clearFilters(query))}
+            actions={
+              __ELIB_ADMIN__ ? <LibraryAdminBarSlot index={index} visibleBooks={visible} /> : undefined
+            }
+          />
+        ) : null}
 
         {state.status === "error" ? (
           <ErrorState
@@ -204,10 +233,6 @@ export function LibraryPage() {
           />
         ) : !index ? (
           <BookGridSkeleton />
-        ) : index.books.length === 0 ? (
-          <MessageState title="La libreria è ancora vuota">
-            <p>Quando ci saranno dei libri, compariranno qui.</p>
-          </MessageState>
         ) : visible.length === 0 ? (
           <MessageState
             title="Nessun libro trovato"
@@ -219,7 +244,11 @@ export function LibraryPage() {
               ) : null
             }
           >
-            <p>Nessun libro corrisponde alla ricerca e ai filtri scelti.</p>
+            <p>
+              {query.q.trim()
+                ? "Prova con un altro titolo o autore, oppure rimuovi qualche filtro."
+                : "Cambia i filtri per vedere altri libri."}
+            </p>
           </MessageState>
         ) : (
           <BookGrid books={visible} librarySearch={librarySearch} onMove={moveBook} />

@@ -1,11 +1,14 @@
 import { PanelLeftCloseIcon, PanelLeftOpenIcon, SlidersHorizontalIcon } from "lucide-react";
 import {
+  type MouseEvent,
   type ReactNode,
+  type RefObject,
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -16,6 +19,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  SheetTrigger,
 } from "../components/ui/sheet";
 import { buttonVariants } from "../components/ui/button";
 import { cn } from "../utils";
@@ -67,6 +71,8 @@ interface SidePanelState {
   isDesktop: boolean;
   /** Whether the current page renders a panel (the shortcut does nothing elsewhere). */
   registerPanel: () => () => void;
+  /** Carries focus to the desktop toggle when the toolbar moves in or out of the side column. */
+  restoreToggleFocus: RefObject<boolean>;
   /** The element at the top of the desktop column where the page's search field + toggle are portaled. */
   searchSlot: HTMLElement | null;
   setSearchSlot: (element: HTMLElement | null) => void;
@@ -79,6 +85,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [panels, setPanels] = useState(0);
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
+  const restoreToggleFocus = useRef(false);
   const isDesktop = useIsDesktop();
 
   useEffect(() => {
@@ -124,6 +131,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       toggle,
       isDesktop,
       registerPanel,
+      restoreToggleFocus,
       searchSlot,
       setSearchSlot,
     }),
@@ -156,7 +164,7 @@ export function SidePanelToggle({
   compact?: boolean;
   className?: string;
 }) {
-  const { collapsed, sheetOpen, toggle, isDesktop } = useSidePanel();
+  const { collapsed, sheetOpen, toggle, isDesktop, restoreToggleFocus } = useSidePanel();
   const expanded = isDesktop ? !collapsed : sheetOpen;
   const Icon = isDesktop && !compact
     ? collapsed
@@ -165,10 +173,19 @@ export function SidePanelToggle({
     : SlidersHorizontalIcon;
   const action = expanded ? `Nascondi ${label.toLowerCase()}` : `Mostra ${label.toLowerCase()}`;
   const showLabel = compact || !isDesktop || collapsed;
-  return (
+  const toggleColumn = (event: MouseEvent<HTMLButtonElement>) => {
+    restoreToggleFocus.current = event.currentTarget === document.activeElement;
+    toggle();
+  };
+  const button = (
     <button
+      ref={(node) => {
+        if (!node || !restoreToggleFocus.current) return;
+        restoreToggleFocus.current = false;
+        node.focus({ preventScroll: true });
+      }}
       type="button"
-      onClick={toggle}
+      onClick={isDesktop ? toggleColumn : undefined}
       aria-expanded={expanded}
       aria-controls={isDesktop && expanded ? "side-panel" : undefined}
       aria-label={showLabel ? undefined : action}
@@ -200,6 +217,7 @@ export function SidePanelToggle({
       ) : null}
     </button>
   );
+  return isDesktop ? button : <SheetTrigger asChild>{button}</SheetTrigger>;
 }
 
 /*
@@ -251,36 +269,35 @@ function PanelLayout({
   const showColumn = isDesktop && !collapsed;
 
   return (
-    <>
-      {header && !showColumn ? <div className="pt-6 pb-3 sm:pt-8">{header(false)}</div> : null}
-    <div
-      className={cn(
-        "lg:grid lg:gap-10 xl:gap-14",
-        header && showColumn && "pt-6 sm:pt-8",
-        showColumn
-          ? "lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]"
-          : "lg:grid-cols-1",
-        className,
-      )}
-    >
-      {showColumn ? (
-        <aside id="side-panel" aria-label={title} className="hidden lg:block">
-          <div className="sticky top-20 -ml-2.5 flex max-h-[calc(100dvh-6rem)] flex-col pl-2.5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-2">
-            {header ? header(true) : null}
-            <div ref={setSearchSlot} className="flex items-center gap-2 pb-5" />
-            <div className="flex items-center justify-between gap-2 pb-4">
-              <h2 className="font-serif text-xl font-semibold tracking-tight">{title}</h2>
-              <div className="flex items-center gap-1">{headerAction}</div>
+    <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+      {header && !showColumn ? header(false) : null}
+      <div
+        className={cn(
+          "lg:grid lg:gap-10 xl:gap-14",
+          header && showColumn && "pt-6 sm:pt-8",
+          showColumn
+            ? "lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]"
+            : "lg:grid-cols-1",
+          className,
+        )}
+      >
+        {showColumn ? (
+          <aside id="side-panel" aria-label={title} className="hidden lg:block">
+            <div className="sticky top-[calc(var(--site-header-height,4rem)+1rem)] -ml-2.5 flex max-h-[calc(100dvh-var(--site-header-height,4rem)-2rem)] flex-col pl-2.5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-2">
+              {header ? header(true) : null}
+              <div ref={setSearchSlot} className="flex items-center gap-2 pb-5" />
+              <div className="flex items-center justify-between gap-2 pb-4">
+                <h2 className="font-serif text-xl font-semibold tracking-tight">{title}</h2>
+                <div className="flex items-center gap-1">{headerAction}</div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-3 pb-6 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
+                {panel}
+              </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-3 pb-6 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
-              {panel}
-            </div>
-          </div>
-        </aside>
-      ) : null}
+          </aside>
+        ) : null}
 
-      {!isDesktop ? (
-        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        {!isDesktop ? (
           <SheetContent side="left" className="w-[min(22rem,88vw)] gap-0 p-0">
             <SheetHeader className="border-b border-border px-5 pt-5 pb-3">
               <div className="flex items-center gap-3 pr-8">
@@ -298,11 +315,10 @@ function PanelLayout({
               </SheetFooter>
             ) : null}
           </SheetContent>
-        </Sheet>
-      ) : null}
+        ) : null}
 
-      <div className="min-w-0">{children}</div>
-    </div>
-    </>
+        <div className="min-w-0">{children}</div>
+      </div>
+    </Sheet>
   );
 }

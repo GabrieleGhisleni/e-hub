@@ -95,6 +95,18 @@ function fakeApi(initial: Note[] = []) {
 }
 
 describe("http notes store", () => {
+  it("keeps the demo read-only after loading example notes", async () => {
+    const example = createMemoryNotesStore().add(book, "Esempio");
+    const api = fakeApi([example]);
+    const store = createHttpNotesStore({ fetch: api.fetch, readOnly: true });
+
+    expect(store.getMeta()).toMatchObject({ status: "loading", readOnly: true });
+    store.subscribe(() => {});
+
+    await vi.waitFor(() => expect(store.getMeta()).toMatchObject({ status: "ready", readOnly: true }));
+    expect(store.getAll()).toEqual([example]);
+  });
+
   it("loads on first subscribe, then writes optimistically and in order", async () => {
     const api = fakeApi();
     const store = createHttpNotesStore({ fetch: api.fetch });

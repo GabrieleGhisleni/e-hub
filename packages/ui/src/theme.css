@@ -227,8 +227,8 @@
     font-feature-settings: "cv05", "cv08", "ss03";
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
-    /* Anchors land below the sticky header (h-16 + air). */
-    scroll-padding-top: 5rem;
+    /* Leave room for the sticky site header and a gap above anchor targets. */
+    scroll-padding-top: calc(var(--site-header-height, 4rem) + 1rem);
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     scrollbar-width: thin;

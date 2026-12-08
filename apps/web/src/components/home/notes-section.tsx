@@ -1,4 +1,4 @@
-import { BookOpen, Headphones } from "lucide-react";
+import { BookOpen, Headphones, StickyNote } from "lucide-react";
 import { Link } from "react-router";
 import {
   NOTES_PATH,
@@ -9,9 +9,8 @@ import {
   useNotes,
   useNotesMeta,
 } from "@ehub/notes";
-import { cn } from "@ehub/ui";
 import { Skeleton } from "@ehub/ui/components/skeleton";
-import { CARD, HomeSection, SectionEmpty, SectionError } from "./home-section";
+import { HomeSection, ROW_GROUP, ROW_LINK, SectionEmpty, SectionError } from "./home-section";
 import { recentNotes } from "./select";
 
 const SOURCES = {
@@ -19,18 +18,24 @@ const SOURCES = {
   podcasts: { icon: Headphones, label: "Episodio" },
 } as const;
 
-export function NotesSection() {
+export function NotesSection({ canEdit }: { canEdit: boolean }) {
   const notes = useNotes();
   const { status } = useNotesMeta();
   const recent = recentNotes(notes);
   const loading = status === "loading" && notes.length === 0;
 
   return (
-    <HomeSection title="Note recenti" allHref={NOTES_PATH} module="notes" busy={loading}>
+    <HomeSection
+      title="Note recenti"
+      icon={StickyNote}
+      action={recent.length > 0 ? { href: NOTES_PATH, label: "Tutte le note" } : undefined}
+      module="notes"
+      busy={loading}
+    >
       {loading ? (
-        <div className="space-y-3" aria-hidden>
+        <div className={ROW_GROUP} aria-hidden>
           {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className="space-y-2.5 rounded-xl border bg-card p-4">
+            <div key={i} className="space-y-2.5 px-4 py-3">
               <Skeleton className="h-4 w-1/2" />
               <Skeleton className="h-3 w-full" />
               <Skeleton className="h-3 w-3/4" />
@@ -40,15 +45,17 @@ export function NotesSection() {
       ) : status === "error" && notes.length === 0 ? (
         <SectionError onRetry={() => notesStore.reload()}>Non riesco a caricare le note.</SectionError>
       ) : recent.length === 0 ? (
-        <SectionEmpty>Ancora nessuna nota: quelle scritte su libri ed episodi compariranno qui.</SectionEmpty>
+        <SectionEmpty action={canEdit ? { href: "/library", label: "Scegli un libro" } : { href: NOTES_PATH, label: "Apri Note" }}>
+          {canEdit ? "Scrivi la prima nota dalla pagina di un libro o di un episodio." : "Ancora nessuna nota in questa raccolta."}
+        </SectionEmpty>
       ) : (
-        <ul className="space-y-3">
+        <ul className={ROW_GROUP}>
           {recent.map((note) => {
             const { icon: Icon, label } = SOURCES[note.item.module];
             return (
               <li key={note.id}>
-                <Link to={`${note.item.href}#${noteAnchor(note.id)}`} className={cn(CARD, "block p-4")}>
-                  <div className="flex min-w-0 items-center gap-2">
+                <Link to={`${note.item.href}#${noteAnchor(note.id)}`} className={ROW_LINK}>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span
                       data-module={note.item.module}
                       className="flex size-6 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand"
@@ -56,11 +63,11 @@ export function NotesSection() {
                     >
                       <Icon aria-hidden className="size-3.5" />
                     </span>
-                    <h3 className="line-clamp-2 min-w-0 font-sans text-sm leading-snug font-medium sm:line-clamp-1">
+                    <h3 className="line-clamp-2 min-w-0 flex-1 text-left font-sans text-sm leading-snug font-medium wrap-anywhere group-hover:text-brand">
                       <span className="sr-only">{label}: </span>
                       {note.item.title}
                     </h3>
-                    <time dateTime={note.createdAt} className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
+                    <time dateTime={note.createdAt} className="ml-auto shrink-0 text-xs text-muted-foreground">
                       {formatNoteDate(note.createdAt)}
                     </time>
                   </div>

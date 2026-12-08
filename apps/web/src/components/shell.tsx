@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
 import { ExplorationBadges } from "@ehub/explore";
 import { SidePanelProvider, type SourceExtraRef, SourceExtrasProvider } from "@ehub/ui";
@@ -21,14 +22,29 @@ function renderSourceExtras(ref: SourceExtraRef) {
 
 /** Layout shared by every route: skip link, header, the active module inside <main>, footer. */
 export function Shell() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const module = moduleFor(pathname);
+  const previousPath = useRef(pathname);
+  const main = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    // Radix portals are mounted under body, where they can inherit the active module's accent.
+    if (module) document.body.dataset.module = module;
+    return () => {
+      delete document.body.dataset.module;
+    };
+  }, [module]);
+
+  useEffect(() => {
+    const changedPage = previousPath.current !== pathname;
+    previousPath.current = pathname;
+    if (changedPage && !hash) main.current?.focus({ preventScroll: true });
+  }, [hash, pathname]);
+
   return (
     <SourceExtrasProvider render={renderSourceExtras}>
       <SidePanelProvider>
-        <div
-          data-module={moduleFor(pathname)}
-          className="flex min-h-dvh flex-col bg-background text-foreground"
-        >
+        <div className="flex min-h-dvh flex-col bg-background text-foreground">
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-md"
@@ -37,7 +53,7 @@ export function Shell() {
           </a>
           <DemoBanner />
           <SiteHeader />
-          <main id="main" tabIndex={-1} className="flex-1 outline-none">
+          <main ref={main} id="main" tabIndex={-1} className="flex-1 outline-none">
             <Outlet />
           </main>
           <SiteFooter />

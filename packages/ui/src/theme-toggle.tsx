@@ -25,7 +25,7 @@ export function ThemeToggle({ labels = false }: { labels?: boolean }) {
       aria-label={`Tema (attivo: ${activeLabel})`}
       className={cn(
         "inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border/70 bg-card/80 p-0.5 shadow-xs",
-        labels && "gap-1",
+        labels && "min-[375px]:gap-1",
       )}
     >
       {OPTIONS.map(({ value, label, Icon }) => {
@@ -41,7 +41,9 @@ export function ThemeToggle({ labels = false }: { labels?: boolean }) {
             className={cn(
               "flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors",
               "hover:bg-muted hover:text-foreground",
-              labels ? "h-8 gap-1.5 px-3 text-sm font-medium" : "size-7 sm:size-8",
+              labels
+                ? "h-9 gap-1 px-2 text-sm font-medium min-[375px]:gap-1.5 min-[375px]:px-3"
+                : "size-7 sm:size-8",
               selected && "bg-brand-soft text-brand hover:bg-brand-soft hover:text-brand",
             )}
           >

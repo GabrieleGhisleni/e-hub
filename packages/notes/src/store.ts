@@ -14,7 +14,7 @@ import { type Note, type NoteItemRef, itemKey } from "./types";
 
 export interface NotesMeta {
   status: "loading" | "ready" | "error";
-  /** Published site: notes can be read, not written. */
+  /** The demo shows example notes and hides editing controls. */
   readOnly: boolean;
   /** Last failure (load or save), shown to the user until dismissed. */
   error: string | null;
@@ -171,16 +171,16 @@ async function errorMessage(response: Response): Promise<string> {
   return `Errore ${response.status}`;
 }
 
-/** Local dev: the dev server's notes API. Loads on first use and again when the tab comes back into view. */
+/** The hosted notes API. Loads on first use and again when the tab comes back into view. */
 export function createHttpNotesStore(
-  options: { baseUrl?: string; fetch?: typeof fetch; now?: () => Date } = {},
+  options: { baseUrl?: string; fetch?: typeof fetch; now?: () => Date; readOnly?: boolean } = {},
 ): NotesStore {
   const baseUrl = options.baseUrl ?? "/api/notes";
   const doFetch = options.fetch ?? ((input, init) => fetch(input, init));
   const now = options.now ?? (() => new Date());
   const state = createState([], {
     status: "loading",
-    readOnly: false,
+    readOnly: options.readOnly ?? false,
     error: null,
     rejectedDraft: null,
   });

@@ -6,6 +6,8 @@
  */
 import { useEffect, useState } from "react";
 import type { RouteObject } from "react-router";
+import { Container } from "@ehub/ui";
+import { Button } from "@ehub/ui/components/button";
 import { ModuleLayout } from "@podcasts/components/site-layout";
 import { EpisodeRoute } from "@podcasts/pages/episode";
 import { HomePage } from "@podcasts/pages/home";
@@ -23,26 +25,50 @@ export { episodePath } from "@podcasts/lib/paths";
 
 /** The catalog arrives from the API before the pages render. */
 function RemotePodcastsLayout() {
-  const [state, setState] = useState<{ data: SiteData } | { error: Error } | null>(null);
+  const [state, setState] = useState<SiteData | "error" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     loadRemoteSiteData().then(
-      (data) => active && setState({ data }),
-      (error: unknown) => active && setState({ error: error instanceof Error ? error : new Error(String(error)) }),
+      (data) => active && setState(data),
+      () => active && setState("error"),
     );
     return () => {
       active = false;
     };
-  }, []);
-  if (!state) return <p className="px-6 py-16 text-center text-muted-foreground">Caricamento…</p>;
-  if ("error" in state) {
+  }, [attempt]);
+  if (!state) {
     return (
-      <p role="alert" className="px-6 py-16 text-center text-muted-foreground">
-        Non riesco a raggiungere il server dei dati. Riprova tra poco.
+      <p role="status" className="px-6 py-16 text-center text-muted-foreground">
+        Caricamento del catalogo…
       </p>
     );
   }
-  return <PodcastsLayout data={state.data} />;
+  if (state === "error") {
+    return (
+      <Container className="py-16">
+        <div className="mx-auto max-w-lg rounded-2xl border bg-card px-6 py-8 text-center">
+          <div role="alert">
+            <h1 className="font-serif text-2xl font-semibold">Catalogo non disponibile</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Non è stato possibile caricare gli episodi.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            className="mt-4"
+            onClick={() => {
+              setState(null);
+              setAttempt((previous) => previous + 1);
+            }}
+          >
+            Riprova
+          </Button>
+        </div>
+      </Container>
+    );
+  }
+  return <PodcastsLayout data={state} />;
 }
 
 function PodcastsLayout({ data }: { data: SiteData }) {

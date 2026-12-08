@@ -17,6 +17,8 @@ type LoadState =
   | { status: "idle" | "loading" | "error" }
   | { status: "ready"; conversations: Conversation[] };
 
+export const CONVERSATIONS_ID = "conversazioni";
+
 /**
  * Conversations with the agent (DESIGN.md §8.4): collapsed by default; the
  * episode's conversations chunk is fetched the first time the section opens.
@@ -56,7 +58,12 @@ export function ConversationsSection({
   const conversations = state.status === "ready" ? state.conversations : undefined;
 
   return (
-    <section aria-labelledby="conversations-heading" className="mt-12 border-t pt-8 sm:mt-14">
+    <section
+      id={CONVERSATIONS_ID}
+      tabIndex={-1}
+      aria-labelledby="conversations-heading"
+      className="mt-12 border-t pt-8 sm:mt-14"
+    >
       <Collapsible open={open} onOpenChange={onOpenChange}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
@@ -86,7 +93,9 @@ export function ConversationsSection({
           {available
             ? open
               ? conversations &&
-                `${plural(conversations.length, "chat", "chat")} con un agente su questo episodio.`
+                (conversations.length > 0
+                  ? `${plural(conversations.length, "chat", "chat")} con un agente su questo episodio.`
+                  : "Nessuna conversazione salvata.")
               : "Le chat con un agente su questo episodio, così come sono state incollate."
             : "Nessuna conversazione salvata."}
         </p>

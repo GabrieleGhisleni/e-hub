@@ -54,10 +54,12 @@ function BackLink() {
   return (
     <Link
       to={libraryPath(from?.search ?? "")}
+      replace={from?.restoreScroll === false}
       onClick={(event) => {
         // Came from the grid: a real "back" restores filters *and* scroll position.
         if (
           !from ||
+          from.restoreScroll === false ||
           event.button !== 0 ||
           event.metaKey ||
           event.ctrlKey ||
@@ -135,6 +137,8 @@ function BookDetails({ book }: { book: BookDetail }) {
   );
 }
 
+const DESCRIPTION_SECTION_ID = "descrizione";
+
 /** The publisher's description: the main text when there is no summary, folded under it otherwise. */
 function Description({ text, folded }: { text: string; folded: boolean }) {
   const body = (
@@ -146,10 +150,11 @@ function Description({ text, folded }: { text: string; folded: boolean }) {
   );
   if (!folded) {
     return (
-      <section aria-labelledby="descrizione">
+      <section aria-labelledby={DESCRIPTION_SECTION_ID}>
         <h2
-          id="descrizione"
-          className="flex items-center gap-4 text-2xl font-medium tracking-tight sm:text-3xl"
+          id={DESCRIPTION_SECTION_ID}
+          tabIndex={-1}
+          className="flex items-center gap-4 text-2xl font-medium tracking-tight outline-none sm:text-3xl lg:scroll-mt-12"
         >
           Descrizione
           <span aria-hidden className="h-px flex-1 bg-border" />
@@ -253,10 +258,14 @@ export function BookPage() {
   const hasChapters = full?.summary ? summarizedChapters(full.summary).length > 0 : false;
   // The published site has no note thread for a book without notes (see NoteThread).
   const hasThread = !(notesMeta.readOnly && itemNotes.length === 0);
-  // In-page navigation, in page order: summary, notes, chapters, highlights, study, my notes.
+  // In-page navigation follows the reading order.
   const navSections: PageSection[] = full
     ? [
-        ...(full.summary ? [{ id: SUMMARY_SECTION_ID, title: SUMMARY_SECTION_TITLE }] : []),
+        ...(full.summary
+          ? [{ id: SUMMARY_SECTION_ID, title: SUMMARY_SECTION_TITLE }]
+          : full.description
+            ? [{ id: DESCRIPTION_SECTION_ID, title: "Descrizione" }]
+            : []),
         ...(full.notesHtml || __ELIB_ADMIN__ ? [{ id: APPUNTI_SECTION_ID, title: "Appunti" }] : []),
         ...(hasChapters && full.summary
           ? [
@@ -271,7 +280,9 @@ export function BookPage() {
           ? [{ id: HIGHLIGHTS_SECTION_ID, title: HIGHLIGHTS_SECTION_TITLE, count: highlights.length }]
           : []),
         ...(study ? [{ id: study.id, title: study.title }] : []),
-        ...(hasThread ? [{ id: MY_NOTES_SECTION_ID, title: "Le mie note", count: itemNotes.length }] : []),
+        ...(hasThread
+          ? [{ id: MY_NOTES_SECTION_ID, title: notesMeta.readOnly ? "Note" : "Le mie note", count: itemNotes.length }]
+          : []),
       ]
     : [];
   const noteItem: NoteItemRef | null = book
@@ -438,7 +449,7 @@ export function BookPage() {
                       <h2
                         id={study.id}
                         tabIndex={-1}
-                        className="flex scroll-mt-6 items-center gap-4 text-3xl font-medium tracking-tight outline-none sm:scroll-mt-16 sm:text-[2.125rem]"
+                        className="flex items-center gap-4 text-3xl font-medium tracking-tight outline-none sm:text-[2.125rem] lg:scroll-mt-12"
                       >
                         {study.title}
                         <span aria-hidden className="h-px flex-1 bg-border" />
@@ -457,7 +468,7 @@ export function BookPage() {
                 <NoteThread
                   item={noteItem}
                   noun="questo libro"
-                  className="mt-14 border-t border-border pt-10"
+                  className="mt-14 scroll-mt-0 border-t border-border pt-10 lg:scroll-mt-12"
                 />
               ) : null}
             </div>

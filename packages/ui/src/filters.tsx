@@ -141,16 +141,18 @@ export function SearchToolbar({
     <SidePanelToggle activeCount={activeFilterCount} className={cn("rounded-md", toggleClassName)} />
   ) : null;
   // Desktop with the column open: the toggle + search live at the top of the left column; only page actions stay here.
-  if (isDesktop && !collapsed && searchSlot) {
+  if (isDesktop && !collapsed) {
     return (
       <>
-        {createPortal(
-          <>
-            {toggle}
-            {search}
-          </>,
-          searchSlot,
-        )}
+        {searchSlot
+          ? createPortal(
+              <>
+                {toggle}
+                {search}
+              </>,
+              searchSlot,
+            )
+          : null}
         {actions ? (
           <div className={cn("flex items-center justify-end gap-2 py-3", className)}>{actions}</div>
         ) : null}
@@ -160,7 +162,7 @@ export function SearchToolbar({
   return (
     <div
       className={cn(
-        "sticky top-14 z-20 -mx-4 bg-background/90 px-4 py-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/75 sm:top-16 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0",
+        "sticky top-[var(--site-header-height,4rem)] z-20 -mx-4 bg-background/90 px-4 py-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/75 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0",
         className,
       )}
     >

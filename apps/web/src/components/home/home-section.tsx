@@ -1,17 +1,33 @@
-/** The frame every block of the home page shares: heading + "Vedi tutto", and its empty / failed states. */
+import { ArrowRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Link } from "react-router";
 import { Button } from "@ehub/ui/components/button";
 
+type SectionAction = { href: string; label: string };
+
+function SectionLink({ href, label }: SectionAction) {
+  return (
+    <Link
+      to={href}
+      className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md px-1 text-sm font-medium text-brand underline-offset-4 hover:underline"
+    >
+      {label}
+      <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+    </Link>
+  );
+}
+
 export function HomeSection({
   title,
-  allHref,
+  icon: Icon,
+  action,
   module,
   busy = false,
   children,
 }: {
   title: string;
-  allHref: string;
+  icon: LucideIcon;
+  action?: SectionAction;
   /** Selects the accent colour of the block (see theme.css). */
   module: "library" | "podcasts" | "notes";
   busy?: boolean;
@@ -20,16 +36,14 @@ export function HomeSection({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} aria-busy={busy} data-module={module} className="min-w-0">
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 id={headingId} className="text-xl font-semibold tracking-tight sm:text-2xl">
+      <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+        <h2 id={headingId} className="flex min-w-0 items-center gap-2.5 text-xl leading-snug font-semibold tracking-tight sm:text-2xl">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand" aria-hidden>
+            <Icon className="size-4" strokeWidth={1.75} />
+          </span>
           {title}
         </h2>
-        <Link
-          to={allHref}
-          className="-my-2 shrink-0 rounded-md py-2 text-sm font-medium text-brand underline-offset-4 hover:underline"
-        >
-          Vedi tutto<span className="sr-only">: {title}</span>
-        </Link>
+        {action ? <SectionLink {...action} /> : null}
       </div>
       {busy ? <span className="sr-only">Caricamento…</span> : null}
       {children}
@@ -37,9 +51,14 @@ export function HomeSection({
   );
 }
 
-export function SectionEmpty({ children }: { children: ReactNode }) {
+export function SectionEmpty({ children, action }: { children: ReactNode; action: SectionAction }) {
   return (
-    <p className="rounded-xl border border-dashed px-4 py-6 text-sm text-muted-foreground">{children}</p>
+    <div className="rounded-xl border border-dashed bg-card/60 px-4 pt-4 pb-1">
+      <p className="text-sm text-muted-foreground">{children}</p>
+      <div className="-ml-1 mt-1">
+        <SectionLink {...action} />
+      </div>
+    </div>
   );
 }
 
@@ -54,5 +73,5 @@ export function SectionError({ children, onRetry }: { children: ReactNode; onRet
   );
 }
 
-/** Shared look of the clickable cards. */
-export const CARD = "rounded-xl border bg-card transition-colors hover:border-brand/50";
+export const ROW_GROUP = "divide-y rounded-xl border bg-card [&>li:first-child>a]:rounded-t-xl [&>li:last-child>a]:rounded-b-xl";
+export const ROW_LINK = "group block px-4 py-3 transition-colors hover:bg-brand-soft/55 focus-visible:relative focus-visible:z-10 focus-visible:outline-offset-[-2px]";

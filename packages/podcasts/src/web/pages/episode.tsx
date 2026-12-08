@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
   ArrowLeft,
@@ -6,18 +7,18 @@ import {
   CirclePlay,
   Headphones,
   NotebookText,
-  Play,
   Sparkles,
 } from "lucide-react";
 import type { Episode, Show } from "@core/schema";
 import { extractYoutubeId } from "@core/urls";
-import { ConversationsSection } from "@podcasts/components/conversations";
+import { CONVERSATIONS_ID, ConversationsSection } from "@podcasts/components/conversations";
 import { EpisodeGuests } from "@podcasts/components/episode-guests";
 import { EpisodeImage } from "@podcasts/components/episode-image";
 import { Markdown } from "@podcasts/components/lazy-markdown";
 import { useDocumentTitle } from "@podcasts/components/site-layout";
 import { Button } from "@ehub/ui/components/button";
 import { type NoteItemRef, NoteThread, NotesJumpLink } from "@ehub/notes";
+import { cn } from "@ehub/ui";
 import { DevSlot } from "@podcasts/dev-slot";
 import { filtersToSearch, EMPTY_FILTERS } from "@podcasts/lib/filters";
 import { formatCalendarDate, formatInstant } from "@podcasts/lib/format";
@@ -52,18 +53,39 @@ export function EpisodeRoute() {
 const SECTION_HEADING =
   "flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight text-balance";
 
+const SECTION_LINK =
+  "inline-flex min-h-9 items-center rounded-md px-2 text-sm font-medium text-brand underline-offset-4 hover:bg-brand-soft hover:underline";
+
+const EPISODE_SECTION_IDS = ["in-breve", "appunti", CONVERSATIONS_ID];
+
 const linkToFilters = (filters: Partial<typeof EMPTY_FILTERS>) =>
   homePath(filtersToSearch({ ...EMPTY_FILTERS, ...filters }));
 
 function EpisodePage({ episode, show }: { episode: Episode; show: Show | undefined }) {
   useDocumentTitle(episode.title);
+  const { hash } = useLocation();
+  useEffect(() => {
+    const section = hash.slice(1);
+    if (!EPISODE_SECTION_IDS.includes(section)) return;
+    const target = document.getElementById(section);
+    if (!target || target === document.activeElement) return;
+    // On a direct link the section is mounted only after the catalog has loaded.
+    const frame = requestAnimationFrame(() => {
+      target.scrollIntoView();
+      target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
+  const { conversations } = useSiteData();
   const videoId = timestampVideoId(episode);
   const watchUrl = episode.youtubeId ? youtubeWatchUrl(episode.youtubeId) : undefined;
   const originalIsVideo =
     episode.youtubeId !== undefined && extractYoutubeId(episode.url) === episode.youtubeId;
   const showImage = showImageUrl(show);
+  const artwork = episodeImageCandidates(episode, show, "detail");
   const hasSummary = episode.summary.length > 0;
   const hasNotes = episode.notes.trim() !== "";
+  const hasConversations = conversations.has(episode.slug) || import.meta.env.DEV;
   const noteItem: NoteItemRef = {
     module: "podcasts",
     id: episode.slug,
@@ -75,11 +97,17 @@ function EpisodePage({ episode, show }: { episode: Episode; show: Show | undefin
     episode.transcriptTimebase === "feed" && timestampPattern().test(episode.notes);
 
   return (
-    <article className="pt-6 sm:pt-10">
+    <article className="mx-auto max-w-[70ch] pt-6 sm:pt-10 lg:has-[.episode-artwork:not([data-image-kind=placeholder])]:max-w-6xl">
       <BackLink />
 
       {/* Header and picture side by side on wide screens, so the notes start in the first screen. */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-10">
+      <div
+        className={cn(
+          "mt-5 grid gap-5 lg:items-start lg:gap-10",
+          artwork.length > 0 &&
+            "lg:has-[.episode-artwork:not([data-image-kind=placeholder])]:grid-cols-[minmax(0,1fr)_22rem]",
+        )}
+      >
         <header className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <Link
@@ -139,62 +167,58 @@ function EpisodePage({ episode, show }: { episode: Episode; show: Show | undefin
             role="group"
             aria-label="Azioni per l’episodio"
           >
-            <DevSlot name="episode-primary" episode={episode} show={show} />
             {watchUrl && (
               <Button asChild variant="outline">
-                <a
-                  href={watchUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Guarda su YouTube"
-                  title="Guarda su YouTube"
-                >
+                <a href={watchUrl} target="_blank" rel="noopener noreferrer">
                   <CirclePlay aria-hidden />
-                  YouTube
+                  Guarda su YouTube
                 </a>
               </Button>
             )}
             {!originalIsVideo && (
               <Button asChild variant="outline">
-                <a
-                  href={episode.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Episodio originale"
-                  title="Episodio originale"
-                >
+                <a href={episode.url} target="_blank" rel="noopener noreferrer">
                   <ArrowUpRight aria-hidden />
-                  Originale
+                  Episodio originale
                 </a>
               </Button>
             )}
             <EpisodeGuests episode={episode} />
-            <NotesJumpLink item={noteItem} />
+            <DevSlot name="episode-primary" episode={episode} show={show} />
             <DevSlot name="episode-actions" episode={episode} show={show} />
           </div>
+
+          <nav
+            aria-label="In questa pagina"
+            className="mt-5 flex flex-wrap items-center gap-x-1 gap-y-1 border-t pt-2 empty:hidden"
+          >
+            {hasSummary ? (
+              <a href="#in-breve" className={SECTION_LINK}>
+                In breve
+              </a>
+            ) : null}
+            {hasNotes ? (
+              <a href="#appunti" className={SECTION_LINK}>
+                Appunti
+              </a>
+            ) : null}
+            <NotesJumpLink item={noteItem} />
+            {hasConversations ? (
+              <a href={`#${CONVERSATIONS_ID}`} className={SECTION_LINK}>
+                Conversazioni
+              </a>
+            ) : null}
+          </nav>
         </header>
 
-        <a
-          href={watchUrl ?? episode.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group relative block w-full max-w-[26rem] overflow-hidden rounded-2xl bg-muted shadow-sm ring-1 ring-foreground/5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          aria-label={watchUrl ? "Guarda l'episodio su YouTube" : "Apri l'episodio originale"}
-        >
+        {artwork.length > 0 ? (
           <EpisodeImage
-            candidates={episodeImageCandidates(episode, show, "detail")}
+            candidates={artwork}
             alt=""
             loading="eager"
-            className="transition-transform duration-500 group-hover:scale-[1.015]"
+            className="episode-artwork w-full max-w-[22rem] rounded-2xl border data-[image-kind=placeholder]:hidden"
           />
-          {watchUrl && (
-            <span className="absolute inset-0 grid place-items-center bg-foreground/0 transition-colors group-hover:bg-foreground/15">
-              <span className="grid size-14 place-items-center rounded-full bg-foreground/70 text-background opacity-0 shadow-lg backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                <Play className="ml-1 size-6 fill-current" aria-hidden />
-              </span>
-            </span>
-          )}
-        </a>
+        ) : null}
       </div>
 
       {/* Reading column: about 70 characters per line. */}
@@ -202,8 +226,10 @@ function EpisodePage({ episode, show }: { episode: Episode; show: Show | undefin
         <DevSlot name="episode-summary" episode={episode}>
           {hasSummary && (
             <section
+              id="in-breve"
+              tabIndex={-1}
               aria-labelledby="summary-heading"
-              className="mt-10 rounded-2xl border bg-muted/40 p-5 sm:p-7"
+              className="mt-6 rounded-2xl border bg-brand-soft/55 p-5 sm:mt-8 sm:p-7"
             >
               <h2 id="summary-heading" className={SECTION_HEADING}>
                 <Sparkles className="size-5 text-brand" aria-hidden />
@@ -229,7 +255,12 @@ function EpisodePage({ episode, show }: { episode: Episode; show: Show | undefin
 
         <DevSlot name="episode-notes" episode={episode}>
           {hasNotes && (
-            <section aria-labelledby="notes-heading" className="mt-12">
+            <section
+              id="appunti"
+              tabIndex={-1}
+              aria-labelledby="notes-heading"
+              className="mt-10 sm:mt-12"
+            >
               <h2 id="notes-heading" className={SECTION_HEADING}>
                 <NotebookText className="size-5 text-brand" aria-hidden />
                 Appunti

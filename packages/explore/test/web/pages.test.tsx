@@ -65,6 +65,31 @@ describe("exploration list (read-only)", () => {
     expect(screen.getByText("Nessuna esplorazione trovata")).toBeTruthy();
   });
 
+  it("opens a filtered URL and preserves the results when returning from the detail", async () => {
+    const first = sampleExploration({ tags: ["filosofia"] });
+    const store = createMemoryExploreStore([first, otherExploration()]);
+    const catalogUrl = "/explore?q=Nietzsche&status=open&tag=filosofia";
+    render(
+      <MemoryRouter initialEntries={[catalogUrl]}>
+        <Routes>
+          <Route path="/explore" element={<ExplorationListPage store={store} devTools={false} />} />
+          <Route path="/explore/:id" element={<ExplorationPage store={store} devTools={false} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: first.title }));
+    const back = await screen.findByRole("link", { name: "Torna ai risultati" });
+    expect(back.getAttribute("href")).toBe(catalogUrl);
+    fireEvent.click(back);
+
+    const search = screen.getByRole<HTMLInputElement>("searchbox", { name: "Cerca nelle esplorazioni" });
+    expect(search.value).toBe("Nietzsche");
+    expect(screen.getByRole("button", { name: "Rimuovi filtro: Aperta" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Rimuovi filtro: filosofia" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: otherExploration().title })).toBeNull();
+  });
+
   it("shows the empty state when there are no explorations", () => {
     const store = createMemoryExploreStore([]);
     render(

@@ -1,7 +1,7 @@
 import { BookOpenIcon, CheckSquareIcon, CompassIcon, XIcon } from "lucide-react";
 import type React from "react";
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Suspense, useEffect, useId, useMemo, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import {
   ActiveFilters,
   ClearFiltersButton,
@@ -34,8 +34,15 @@ import { type ExploreStore, exploreStore, useExploreMeta, useExplorations } from
 /** Sources shown per card before the rest is folded into "e altri N". */
 const SOURCES_PREVIEW = 3;
 
+interface CatalogFilters {
+  q: string;
+  status: Exploration["status"] | null;
+  tag: string | null;
+}
+
 function ExplorationCard({
   exploration,
+  catalogSearch,
   selection,
   cover: Cover,
   privateCover,
@@ -44,72 +51,80 @@ function ExplorationCard({
   /** Drag-and-drop props of the `<li>` (see `useDragReorder`). */
   dragProps?: React.HTMLAttributes<HTMLLIElement>;
   exploration: Exploration;
+  catalogSearch: string;
   cover?: SourceCover;
   privateCover: boolean;
   /** Selection mode (local dev): the card picks the exploration instead of opening it. */
   selection?: { checked: boolean; onChange: (checked: boolean) => void };
 }) {
+  const titleId = useId();
   const shown = exploration.sources.slice(0, SOURCES_PREVIEW);
   const first = shown[0];
   const summary = exploration.summary ?? exploration.synthesis?.body;
   const hidden = exploration.sources.length - shown.length;
   const body = (
-    <>
-      <div className="flex items-start border-r border-border/70 bg-linear-to-br from-brand-soft via-muted to-card p-3 sm:p-4">
-        <div className="w-24">
+    <div className="min-w-0 p-4 sm:p-5">
+      <div className={cn("flex items-start justify-between gap-3", selection && "pr-8")}>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <Badge variant={exploration.status === "open" ? "secondary" : "outline"}>
+              {STATUS_LABELS[exploration.status]}
+            </Badge>
+            <time dateTime={exploration.createdAt}>{formatDay(exploration.createdAt)}</time>
+          </div>
+          <h2
+            id={titleId}
+            className="mt-1.5 font-serif text-xl leading-snug font-semibold tracking-tight [overflow-wrap:anywhere] group-hover:text-brand sm:text-2xl"
+          >
+            {exploration.title}
+          </h2>
+        </div>
+        <div className="w-9 shrink-0 sm:w-12">
           {first && Cover ? (
             <Cover source={first} explorationId={exploration.id} privateCover={privateCover} />
           ) : (
-            <div className="flex aspect-[2/3] items-center justify-center rounded-md border border-border bg-card/70 text-muted-foreground" aria-hidden>
-              <BookOpenIcon className="size-6" />
+            <div className="flex aspect-[2/3] items-center justify-center rounded-md border bg-brand-soft text-brand" aria-hidden>
+              <BookOpenIcon className="size-4" />
             </div>
           )}
         </div>
       </div>
-      <div className="min-w-0 p-3 sm:px-5 sm:py-4">
-        <div className={cn("flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground", selection && "pr-7")}>
-          <Badge variant={exploration.status === "open" ? "secondary" : "outline"}>
-            {STATUS_LABELS[exploration.status]}
-          </Badge>
-          <time dateTime={exploration.createdAt}>{formatDay(exploration.createdAt)}</time>
-          {exploration.tags && exploration.tags.length > 0 ? (
-            <ul aria-label="Tag" className="flex flex-wrap gap-1.5">
-              {exploration.tags.map((tag) => (
-                <li key={tag}>
-                  <Badge variant="outline">{tag}</Badge>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-        <h2 className="mt-1.5 font-serif text-lg leading-snug font-medium tracking-tight group-hover:text-brand sm:text-xl">
-          {exploration.title}
-        </h2>
-        <p className="line-clamp-2 text-sm text-foreground/80 italic">{exploration.question}</p>
+      <p className="mt-2 line-clamp-3 max-w-prose font-serif text-base leading-snug [overflow-wrap:anywhere] text-foreground/85 italic">
+        {exploration.question}
+      </p>
 
-        {exploration.sources.length > 0 ? (
-          <ul className="mt-2 flex flex-col gap-0.5 text-sm">
-            {shown.map((source) => (
-              // Phones: one flowing sentence. Wider: the title truncates and the verdict stays whole.
-              <li key={source.id} className="min-w-0 break-words sm:flex sm:gap-x-2">
-                <span className="font-medium sm:min-w-0 sm:truncate">{source.title}</span>{" "}
-                <span className="text-muted-foreground sm:shrink-0">· {formatVerdict(source.verdict)}</span>
-              </li>
-            ))}
-            {hidden > 0 ? <li className="text-muted-foreground">e altri {hidden}</li> : null}
-          </ul>
-        ) : (
-          <p className="mt-2 text-sm text-muted-foreground">Nessuna fonte ancora.</p>
-        )}
+      {exploration.sources.length > 0 ? (
+        <ul className="mt-3 space-y-0.5 border-t pt-3 text-sm [overflow-wrap:anywhere]">
+          {shown.map((source) => (
+            <li key={source.id}>
+              <span className="font-medium">{source.title}</span>{" "}
+              <span className="text-muted-foreground">· {formatVerdict(source.verdict)}</span>
+            </li>
+          ))}
+          {hidden > 0 ? <li className="text-muted-foreground">e altri {hidden}</li> : null}
+        </ul>
+      ) : (
+        <p className="mt-3 border-t pt-3 text-sm text-muted-foreground">Nessuna fonte ancora.</p>
+      )}
 
-        {summary ? (
-          <p className="mt-2 line-clamp-2 text-sm text-foreground/75">{summary}</p>
-        ) : null}
-      </div>
-    </>
+      {summary ? (
+        <p className="mt-2 line-clamp-2 max-w-prose text-sm [overflow-wrap:anywhere] text-foreground/75">{summary}</p>
+      ) : null}
+      {exploration.tags && exploration.tags.length > 0 ? (
+        <ul aria-label="Tag" className="mt-3 flex flex-wrap gap-1.5">
+          {exploration.tags.map((tag) => (
+            <li key={tag} className="min-w-0">
+              <Badge variant="outline" className="max-w-full">
+                <span className="truncate">{tag}</span>
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
   const frame =
-    "grid h-full grid-cols-[auto_minmax(0,1fr)] overflow-hidden rounded-xl border bg-card shadow-xs transition-colors";
+    "block h-full rounded-xl border bg-card shadow-xs transition-colors";
   return (
     <li
       className="relative rounded-xl transition-opacity data-[dragging]:opacity-40 data-[drop-target]:outline-2 data-[drop-target]:outline-offset-4 data-[drop-target]:outline-brand"
@@ -141,6 +156,8 @@ function ExplorationCard({
       ) : (
         <Link
           to={explorationHref(exploration.id)}
+          state={{ catalogSearch }}
+          aria-labelledby={titleId}
           className={cn(
             frame,
             "book-link group border-border hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
@@ -166,9 +183,22 @@ export function ExplorationListPage({
 }) {
   const all = useExplorations(store);
   const meta = useExploreMeta(store);
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<Exploration["status"] | null>(null);
-  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const { search: catalogSearch } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const statusParam = params.get("status");
+  const status = statusParam === "open" || statusParam === "closed" ? statusParam : null;
+  const tagFilter = params.get("tag") || null;
+  const updateFilters = (patch: Partial<CatalogFilters>) => {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      for (const [key, value] of Object.entries(patch)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      return next;
+    }, { replace: true, preventScrollReset: true });
+  };
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [selecting, setSelecting] = useState(false);
   const tags = useMemo(
@@ -192,15 +222,12 @@ export function ExplorationListPage({
     ].join(" "));
     return terms.every((term) => searchable.includes(term));
   });
-  const clear = () => {
-    setQuery("");
-    setStatus(null);
-    setTagFilter(null);
-  };
+  const clear = () => updateFilters({ q: "", status: null, tag: null });
+  const activeCount = Number(Boolean(status)) + Number(Boolean(tagFilter));
   const chips: ActiveFilterChip[] = [];
-  if (query.trim()) chips.push({ key: "query", label: query.trim(), onRemove: () => setQuery("") });
-  if (status) chips.push({ key: "status", label: STATUS_LABELS[status], onRemove: () => setStatus(null) });
-  if (tagFilter) chips.push({ key: "tag", label: tagFilter, onRemove: () => setTagFilter(null) });
+  if (query.trim()) chips.push({ key: "query", label: query.trim(), onRemove: () => updateFilters({ q: "" }) });
+  if (status) chips.push({ key: "status", label: STATUS_LABELS[status], onRemove: () => updateFilters({ status: null }) });
+  if (tagFilter) chips.push({ key: "tag", label: tagFilter, onRemove: () => updateFilters({ tag: null }) });
   const kobo = devTools && DevKoboButton !== null && !meta.readOnly;
   const inSelection = kobo && selecting;
   const endSelection = () => {
@@ -231,7 +258,12 @@ export function ExplorationListPage({
           <PageHeader compact stacked={stacked} title="Esplorazioni" description="Domande poste ai libri." />
         )}
         description="Filtra le esplorazioni per stato o tag."
-        headerAction={<ClearFiltersButton disabled={chips.length === 0} onClick={clear} />}
+        headerAction={
+          <ClearFiltersButton
+            disabled={activeCount === 0}
+            onClick={() => updateFilters({ status: null, tag: null })}
+          />
+        }
         panel={
           <FacetStack>
             <FacetSection title="Stato">
@@ -241,7 +273,7 @@ export function ExplorationListPage({
                     key={value}
                     label={STATUS_LABELS[value]}
                     selected={status === value}
-                    onSelect={() => setStatus(status === value ? null : value)}
+                    onSelect={() => updateFilters({ status: status === value ? null : value })}
                   />
                 ))}
               </FacetChips>
@@ -254,7 +286,7 @@ export function ExplorationListPage({
                       key={tag}
                       label={tag}
                       selected={tagFilter === tag}
-                      onSelect={() => setTagFilter(tagFilter === tag ? null : tag)}
+                      onSelect={() => updateFilters({ tag: tagFilter === tag ? null : tag })}
                     />
                   ))}
                 </FacetChips>
@@ -265,13 +297,13 @@ export function ExplorationListPage({
         mobileFooter={<SheetClose asChild><Button>Mostra risultati</Button></SheetClose>}
       >
         <SearchToolbar
-          activeFilterCount={chips.length}
+          activeFilterCount={activeCount}
           search={
             <SearchField
               value={query}
-              onChange={setQuery}
+              onChange={(q) => updateFilters({ q })}
               label="Cerca nelle esplorazioni"
-              placeholder="Cerca titolo, domanda, libro o autore"
+              placeholder="Cerca…"
             />
           }
         />
@@ -334,11 +366,12 @@ export function ExplorationListPage({
             <p>Prova a modificare la ricerca o i filtri.</p>
           </MessageState>
         ) : (
-          <ul className="grid max-w-5xl gap-4">
+          <ul className="grid max-w-3xl gap-4">
             {visible.map((exploration) => (
               <ExplorationCard
                 key={exploration.id}
                 exploration={exploration}
+                catalogSearch={catalogSearch}
                 dragProps={itemProps(exploration.id) as React.HTMLAttributes<HTMLLIElement>}
                 cover={cover}
                 privateCover={!meta.readOnly && devTools}

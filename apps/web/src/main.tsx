@@ -1,4 +1,4 @@
-import "./session"; // first: takes the login token and sets the admin flag before any module reads it
+import { currentSession } from "./session"; // first: takes the login token and sets the admin flag
 import { Sentry } from "./sentry";
 import "@ehub/ui/fonts";
 import "./index.css";
@@ -9,7 +9,7 @@ import { createHttpNotesStore, setNotesStore } from "@ehub/notes";
 import { ThemeProvider } from "@ehub/ui";
 import { App } from "./App";
 
-setNotesStore(createHttpNotesStore());
+setNotesStore(createHttpNotesStore({ readOnly: currentSession === null }));
 setExploreStore(createHttpExploreStore());
 
 const root = document.getElementById("root");

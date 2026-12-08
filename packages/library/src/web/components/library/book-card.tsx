@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { BookCard as BookCardData } from "@shared/schema";
 import { NoteCountBadge } from "@ehub/notes";
 import { BookCover } from "@library/components/book-cover";
+import { StatusBadge } from "@library/components/status-badge";
 import { prefetchBook } from "@library/data/site-data";
 import { bookHref, formatAuthors } from "@library/lib/format";
 import { cn } from "@library/lib/utils";
@@ -13,6 +14,8 @@ export interface FromLibraryState {
   fromLibrary: true;
   /** Library query string at the time of the click ("" or "?…"). */
   search: string;
+  /** False if the search box has changed but its debounced URL update is still pending. */
+  restoreScroll?: boolean;
 }
 
 export function isFromLibraryState(value: unknown): value is FromLibraryState {
@@ -26,8 +29,7 @@ export function isFromLibraryState(value: unknown): value is FromLibraryState {
 
 export interface BookCardProps {
   book: BookCardData;
-  /** Current library query string, stored in the link state for the way back. */
-  librarySearch: string;
+  from: FromLibraryState;
   /** Load the cover eagerly (first row). */
   eager?: boolean;
   /** Admin bulk selection (no-op in public mode): the card toggles selection instead of opening the book. */
@@ -54,16 +56,11 @@ function CardBody({
   return (
     <>
       <BookCover book={book} eager={eager}>
-        {book.status === "read" ? (
-          <span className="absolute top-3 left-0 z-10 rounded-r-sm bg-status-read px-2.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-white shadow-sm">
-            Letto
-          </span>
-        ) : null}
-        {book.status === "reading" ? (
-          <span className="absolute bottom-2 left-2.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2 py-0.5 text-[0.6875rem] font-medium tracking-wide text-foreground shadow-sm backdrop-blur-sm">
-            <span aria-hidden className="size-1.5 rounded-full bg-status-reading" />
-            In lettura
-          </span>
+        {book.status !== "to-read" ? (
+          <StatusBadge
+            status={book.status}
+            className="absolute bottom-2 left-2 z-10 h-5 gap-1.5 border-none bg-background/95 px-2 text-[0.6875rem] shadow-sm"
+          />
         ) : null}
         {selected === undefined ? (
           <NoteCountBadge
@@ -102,7 +99,7 @@ function CardBody({
 
 export function BookCard({
   book,
-  librarySearch,
+  from,
   eager = false,
   selectable = false,
   selected = false,
@@ -124,11 +121,10 @@ export function BookCard({
       </button>
     );
   }
-  const state: FromLibraryState = { fromLibrary: true, search: librarySearch };
   return (
     <Link
       to={libraryPath(bookHref(book))}
-      state={state}
+      state={from}
       className="book-link group block"
       onPointerEnter={() => prefetchBook(book.id)}
       onFocus={() => prefetchBook(book.id)}

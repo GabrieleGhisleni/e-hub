@@ -20,16 +20,19 @@ function toConversations(value: unknown): Conversation[] {
 
 /** Shows and episodes come from the API at runtime (one request), conversations per episode. */
 export async function loadRemoteSiteData(): Promise<SiteData> {
-  const response = await fetch("/api/podcasts/catalog", { headers: { Accept: "application/json" } });
+  const response = await fetch("/api/podcasts/catalog", {
+    headers: { Accept: "application/json" },
+  });
   if (!response.ok) throw new Error(`GET /api/podcasts/catalog → HTTP ${response.status}`);
   const { shows, episodes } = (await response.json()) as { shows: unknown[]; episodes: unknown[] };
   return {
     catalog: buildCatalog(shows, episodes),
     conversations: {
-      has: () => true,
+      // The conversations endpoint is only available to signed-in users.
+      has: () => import.meta.env.DEV,
       load: async (slug) => {
         const res = await fetch(`/api/podcasts/episodes/${encodeURIComponent(slug)}/conversations`);
-        if (!res.ok) return [];
+        if (!res.ok) throw new Error(`Impossibile caricare le conversazioni (HTTP ${res.status}).`);
         return toConversations(((await res.json()) as { conversations?: unknown }).conversations);
       },
     },

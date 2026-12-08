@@ -11,6 +11,8 @@ import {
 
 export function EpisodeGuests({ episode }: { episode: Episode }) {
   const { guests, guestDescriptions = {} } = episode;
+  if (guests.length === 0) return null;
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -28,24 +30,18 @@ export function EpisodeGuests({ episode }: { episode: Episode }) {
         <DialogHeader>
           <DialogTitle>Ospiti dell'episodio</DialogTitle>
         </DialogHeader>
-        {guests.length > 0 ? (
-          <ul className="space-y-4">
-            {guests.map((name) => (
-              <li key={name}>
-                <h3 className="font-medium">{name}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {Object.hasOwn(guestDescriptions, name)
-                    ? guestDescriptions[name]
-                    : "Una presentazione non è ancora disponibile."}
-                </p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Il catalogo non indica ospiti per questo episodio.
-          </p>
-        )}
+        <ul className="space-y-4">
+          {guests.map((name) => (
+            <li key={name}>
+              <h3 className="font-medium">{name}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {Object.hasOwn(guestDescriptions, name)
+                  ? guestDescriptions[name]
+                  : "Una presentazione non è ancora disponibile."}
+              </p>
+            </li>
+          ))}
+        </ul>
       </DialogContent>
     </Dialog>
   );
