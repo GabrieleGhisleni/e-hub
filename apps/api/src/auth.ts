@@ -71,6 +71,7 @@ const PUBLIC_ROUTES = new Set(["POST /auth/google", "POST /auth/dev", "GET /api/
 export const DEMO_GETS: readonly RegExp[] = [
   /^\/api\/library\/site\/(index\.json|books\/[^/]+\.json|covers\/[^/]+)$/,
   /^\/api\/library\/topics$/,
+  /^\/api\/library\/reading-stats$/,
   /^\/api\/podcasts\/(catalog|tags)$/,
   /^\/api\/notes$/,
   /^\/api\/explore$/,

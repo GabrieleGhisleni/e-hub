@@ -5,7 +5,8 @@
  * module sits inside `if (__ELIB_ADMIN__)`, so the production build drops it (no admin chunk at all; W3b checks
  * that the admin marker string is absent from dist/). In public mode the slots render nothing.
  */
-import { type ComponentType, lazy, type ReactNode, Suspense } from "react";
+import { type ComponentType, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import type { Ereader } from "@shared/settings";
 import type { ZlibrarySearchSheetProps } from "./admin/zlibrary-search-sheet";
 import type { AdminModule, BookAdminActionsProps, LibraryAdminBarProps } from "./admin/types";
 
@@ -137,4 +138,30 @@ export function ZlibrarySearchSlot(props: ZlibrarySearchSheetProps) {
       <ZlibrarySearchSheet {...props} />
     </Suspense>
   );
+}
+
+/**
+ * The logged-in user's e-reader, for public pages that depend on it (the reading statistics exist only for the Kobo).
+ * `null` while it loads. Without the admin (the demo) it is the Kobo: the demo data has KOReader statistics.
+ */
+export function useEreaderSlot(): Ereader | null {
+  const [value, setValue] = useState<Ereader | null>(__ELIB_ADMIN__ ? null : "kobo");
+  useEffect(() => {
+    if (!__ELIB_ADMIN__) return;
+    let unsubscribe: (() => void) | undefined;
+    let live = true;
+    void import("./admin/ereader").then(
+      (m) => {
+        if (live) unsubscribe = m.subscribeEreader(setValue);
+      },
+      () => {
+        if (live) setValue("kobo");
+      },
+    );
+    return () => {
+      live = false;
+      unsubscribe?.();
+    };
+  }, []);
+  return value;
 }

@@ -1,13 +1,16 @@
 /**
  * `elib sync [--dry-run] [--prune] [--force] [--no-highlights] [--json]`: make the Kobo mirror the repo
- * (docs/kobo-ssh-migration.md), then pull the KOReader highlights into `data/books/<id>/highlights.json`. Exit 1 on errors.
+ * (docs/kobo-ssh-migration.md), then pull the KOReader highlights into `data/books/<id>/highlights.json` and the
+ * reading statistics into `data/reading-stats.json` (with the highlights; `--no-highlights` skips both). Exit 1 on errors.
  */
 import { emptyReconcileReport } from "../../../shared/api.ts";
 import {
   type HighlightsPullReport,
   assessPrune,
   formatHighlightsReport,
+  type ReadingStatsPullResult,
   pullHighlights,
+  pullReadingStats,
   reconcile,
 } from "../../kobo/index.ts";
 import { readAllBooks } from "../../repo/index.ts";
@@ -71,21 +74,36 @@ export const syncCommand: CliCommand = {
             const reconciled = await reconcile(kobo, "all", { dryRun, prune });
             // Highlights come back from the Kobo (read-only there). Skipped when the Kobo could not even be listed.
             let highlights: HighlightsPullReport | undefined;
+            let readingStats: ReadingStatsPullResult | { status: "failed"; message: string } | undefined;
             if (options.highlights !== false && !reconciled.errors.some((e) => e.code === "listing-failed")) {
               highlights = await pullHighlights(kobo, (await readAllBooks(kobo.dataDir)).books, { dryRun });
+              try {
+                readingStats = await pullReadingStats(kobo, { dryRun });
+              } catch (error) {
+                readingStats = { status: "failed", message: (error as Error).message };
+              }
             }
-            return { reconciled, highlights };
+            return { reconciled, highlights, readingStats };
           };
           // A real run excludes the server and other CLI runs (R1-10); a dry run writes nothing.
           const result = dryRun ? await run() : await services.processLock.hold(run);
           if (!result) return;
-          const { reconciled: report, highlights } = result;
+          const { reconciled: report, highlights, readingStats } = result;
           if (options.json) {
-            ctx.out(JSON.stringify(highlights ? { ...report, highlights } : report, null, 2));
+            ctx.out(JSON.stringify(highlights ? { ...report, highlights, readingStats } : report, null, 2));
           } else {
             for (const line of formatReport(report)) ctx.out(line);
             if (highlights && (highlights.items.length > 0 || highlights.errors.length > 0)) {
               for (const line of formatHighlightsReport(highlights)) ctx.out(line);
+            }
+            if (readingStats) {
+              ctx.out(
+                readingStats.status === "failed"
+                  ? `Reading statistics: not read (${readingStats.message})`
+                  : readingStats.status === "missing"
+                    ? "Reading statistics: none on the Kobo (KOReader's statistics plugin is off)"
+                    : `Reading statistics: ${readingStats.status === "updated" ? (dryRun ? "would update" : "updated") : "nothing new"} (${readingStats.books} book(s))`,
+              );
             }
           }
           if (report.errors.length > 0 || (highlights?.errors.length ?? 0) > 0) ctx.fail(1);

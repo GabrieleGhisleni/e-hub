@@ -17,8 +17,13 @@ function byName(a: KoboEntry, b: KoboEntry): number {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
 
-export function localTransport(dir: string): KoboTransport {
+/**
+ * `koreaderDir`: KOReader's folder (default `<dir>/../.adds/koreader`, the layout of a Kobo mounted over USB with
+ * `dir` = its books folder).
+ */
+export function localTransport(dir: string, options: { koreaderDir?: string } = {}): KoboTransport {
   const root = path.resolve(dir);
+  const koreaderRoot = path.resolve(options.koreaderDir ?? path.join(root, "..", ".adds", "koreader"));
   const at = (rel: string): string => path.join(root, ...rel.split("/"));
   const tempNear = (rel: string): string =>
     path.join(path.dirname(at(rel)), `.elib-upload-${randomBytes(8).toString("hex")}`);
@@ -65,6 +70,16 @@ export function localTransport(dir: string): KoboTransport {
       assertSafeRelPath(relPath);
       try {
         return await fsp.readFile(at(relPath), "utf8");
+      } catch (error) {
+        if (isMissing(error)) return null;
+        throw error;
+      }
+    },
+
+    async readKoreaderFile(relPath: string): Promise<Uint8Array | null> {
+      assertSafeRelPath(relPath);
+      try {
+        return new Uint8Array(await fsp.readFile(path.join(koreaderRoot, ...relPath.split("/"))));
       } catch (error) {
         if (isMissing(error)) return null;
         throw error;

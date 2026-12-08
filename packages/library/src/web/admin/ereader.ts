@@ -26,19 +26,22 @@ export function publishEreader(value: Ereader): void {
   for (const listener of listeners) listener(value);
 }
 
+/** Calls `listener` with the e-reader once it is known, then after every save; returns the unsubscribe. */
+export function subscribeEreader(listener: (value: Ereader) => void): () => void {
+  let live = true;
+  void load().then((v) => {
+    if (live) listener(v);
+  });
+  listeners.add(listener);
+  return () => {
+    live = false;
+    listeners.delete(listener);
+  };
+}
+
 /** `null` while loading: show neither the Kobo nor the Kindle controls until it is known. */
 export function useEreader(): Ereader | null {
   const [value, setValue] = useState<Ereader | null>(null);
-  useEffect(() => {
-    let live = true;
-    void load().then((v) => {
-      if (live) setValue(v);
-    });
-    listeners.add(setValue);
-    return () => {
-      live = false;
-      listeners.delete(setValue);
-    };
-  }, []);
+  useEffect(() => subscribeEreader(setValue), []);
   return value;
 }

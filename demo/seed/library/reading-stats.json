@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "syncedAt": "2026-12-07T22:00:00.000Z",
+  "books": [
+    {
+      "key": "demo-d3mq2y9m",
+      "bookId": "d3mq2y9m",
+      "title": "Pensieri a sé stesso",
+      "authors": "Marco Aurelio",
+      "totalPages": 260,
+      "seconds": 19508,
+      "pages": 259,
+      "firstReadAt": "2026-11-16T20:10:00.000Z",
+      "lastReadAt": "2026-12-07T21:40:00.000Z",
+      "hours": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5919,
+        2948,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7068,
+        3573
+      ],
+      "days": [
+        {
+          "date": "2026-11-16",
+          "seconds": 1002,
+          "pages": 13
+        },
+        {
+          "date": "2026-11-17",
+          "seconds": 1593,
+          "pages": 21
+        },
+        {
+          "date": "2026-11-18",
+          "seconds": 1978,
+          "pages": 26
+        },
+        {
+          "date": "2026-11-19",
+          "seconds": 860,
+          "pages": 11
+        },
+        {
+          "date": "2026-11-20",
+          "seconds": 622,
+          "pages": 8
+        },
+        {
+          "date": "2026-11-23",
+          "seconds": 1992,
+          "pages": 27
+        },
+        {
+          "date": "2026-11-24",
+          "seconds": 629,
+          "pages": 8
+        },
+        {
+          "date": "2026-11-25",
+          "seconds": 851,
+          "pages": 11
+        },
+        {
+          "date": "2026-11-27",
+          "seconds": 760,
+          "pages": 10
+        },
+        {
+          "date": "2026-11-28",
+          "seconds": 1698,
+          "pages": 23
+        },
+        {
+          "date": "2026-11-29",
+          "seconds": 1852,
+          "pages": 25
+        },
+        {
+          "date": "2026-12-03",
+          "seconds": 1135,
+          "pages": 15
+        },
+        {
+          "date": "2026-12-04",
+          "seconds": 1024,
+          "pages": 14
+        },
+        {
+          "date": "2026-12-05",
+          "seconds": 846,
+          "pages": 11
+        },
+        {
+          "date": "2026-12-06",
+          "seconds": 1186,
+          "pages": 16
+        },
+        {
+          "date": "2026-12-07",
+          "seconds": 1480,
+          "pages": 20
+        }
+      ]
+    },
+    {
+      "key": "demo-d3mq1x8k",
+      "bookId": "d3mq1x8k",
+      "title": "Il Principe",
+      "authors": "Niccolò Machiavelli",
+      "totalPages": 180,
+      "seconds": 12675,
+      "pages": 171,
+      "firstReadAt": "2026-10-12T20:10:00.000Z",
+      "lastReadAt": "2026-11-01T21:40:00.000Z",
+      "hours": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1545,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7331,
+        3799,
+        0
+      ],
+      "days": [
+        {
+          "date": "2026-10-12",
+          "seconds": 1193,
+          "pages": 16
+        },
+        {
+          "date": "2026-10-13",
+          "seconds": 740,
+          "pages": 10
+        },
+        {
+          "date": "2026-10-14",
+          "seconds": 1112,
+          "pages": 15
+        },
+        {
+          "date": "2026-10-16",
+          "seconds": 535,
+          "pages": 7
+        },
+        {
+          "date": "2026-10-19",
+          "seconds": 1215,
+          "pages": 16
+        },
+        {
+          "date": "2026-10-20",
+          "seconds": 754,
+          "pages": 10
+        },
+        {
+          "date": "2026-10-21",
+          "seconds": 1251,
+          "pages": 17
+        },
+        {
+          "date": "2026-10-24",
+          "seconds": 432,
+          "pages": 6
+        },
+        {
+          "date": "2026-10-25",
+          "seconds": 1425,
+          "pages": 19
+        },
+        {
+          "date": "2026-10-26",
+          "seconds": 1092,
+          "pages": 15
+        },
+        {
+          "date": "2026-10-28",
+          "seconds": 798,
+          "pages": 11
+        },
+        {
+          "date": "2026-10-30",
+          "seconds": 1323,
+          "pages": 18
+        },
+        {
+          "date": "2026-11-01",
+          "seconds": 805,
+          "pages": 11
+        }
+      ]
+    }
+  ]
+}

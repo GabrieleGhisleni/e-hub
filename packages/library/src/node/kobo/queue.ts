@@ -17,6 +17,7 @@ import { BookNotFoundError, readAllBooks, readBook } from "../repo/index.ts";
 import { koboAllowed } from "./access.ts";
 import type { KoboContext } from "./context.ts";
 import { pullHighlights } from "./highlights.ts";
+import { type ReadingStatsPullResult, pullReadingStats } from "./reading-stats.ts";
 import { reconcile, removeBookFiles } from "./sync.ts";
 
 export const QUEUE_DIR = "kobo-queue";
@@ -128,21 +129,33 @@ export interface DrainResult {
   report?: ReconcileReport;
   /** Books whose highlights changed on this pull (only when `pullHighlights` was asked for). */
   highlightsUpdated?: number;
+  /** KOReader's reading statistics on this pull (only when `pullHighlights` was asked for; absent if it failed). */
+  readingStats?: ReadingStatsPullResult["status"];
 }
 
 export interface DrainOptions {
-  /** After the queue, bring the highlights back from the Kobo (the manual "sincronizza ora"). */
+  /** After the queue, bring the highlights and the reading statistics back from the Kobo (the manual "sincronizza ora"). */
   pullHighlights?: boolean;
 }
 
-/** Highlights of every book, pulled from the Kobo; failures never fail the drain. */
-async function pullAllHighlights(live: KoboContext): Promise<number> {
+/** Highlights of every book and the reading statistics, pulled from the Kobo; failures never fail the drain. */
+async function pullAllHighlights(
+  live: KoboContext,
+): Promise<Pick<DrainResult, "highlightsUpdated" | "readingStats">> {
+  let highlightsUpdated = 0;
   try {
     const { books } = await readAllBooks(live.dataDir);
     const result = await pullHighlights(live, books);
-    return result.items.filter((i) => i.status === "updated").length;
+    highlightsUpdated = result.items.filter((i) => i.status === "updated").length;
   } catch {
-    return 0;
+    // counted as nothing new
+  }
+  try {
+    const stats = await pullReadingStats(live);
+    return { highlightsUpdated, readingStats: stats.status };
+  } catch (error) {
+    console.warn(`[kobo] reading statistics not pulled: ${(error as Error).message}`);
+    return { highlightsUpdated };
   }
 }
 
@@ -161,7 +174,7 @@ export async function drainKoboQueue(
   if (queue.length === 0 && !options.pullHighlights) return { status: "empty", pending: 0 };
   const live = await resolve(ctx);
   if (!live) return { status: "asleep", pending: queue.length };
-  if (queue.length === 0) return { status: "empty", pending: 0, highlightsUpdated: await pullAllHighlights(live) };
+  if (queue.length === 0) return { status: "empty", pending: 0, ...(await pullAllHighlights(live)) };
 
   const deletions = queue.filter((e) => e.reason === "delete").map((e) => e.bookId);
   const removalReport = emptyReconcileReport();
@@ -192,7 +205,7 @@ export async function drainKoboQueue(
       status: removalFailed.length > 0 ? "partial" : "synced",
       pending: queue.length,
       report: deletions.length > 0 ? removalReport : undefined,
-      ...(options.pullHighlights ? { highlightsUpdated: await pullAllHighlights(live) } : {}),
+      ...(options.pullHighlights ? await pullAllHighlights(live) : {}),
     };
   }
   const report = await reconcile(live, ids);
@@ -203,6 +216,6 @@ export async function drainKoboQueue(
     status: failed.length > 0 ? "partial" : "synced",
     pending: queue.length,
     report,
-    ...(options.pullHighlights ? { highlightsUpdated: await pullAllHighlights(live) } : {}),
+    ...(options.pullHighlights ? await pullAllHighlights(live) : {}),
   };
 }

@@ -182,6 +182,7 @@ export const libraryLayout: Layout = {
   routes: [
     { match: /^topics\.json$/, kind: "json", table: "topics", id: () => "all" }, // one row per user
     { match: /^reader\.json$/, kind: "json", table: "user_settings", id: () => "reader" }, // e-reader: Kobo or Kindle
+    { match: /^reading-stats\.json$/, kind: "json", table: "reading_stats", id: () => "kobo" }, // KOReader statistics
     { match: /^kobo-queue\/([^/.][^/]*)\.json$/, kind: "json", table: "kobo_queue", id: (m) => m[1]! },
     { match: new RegExp(`^books/${ID}/book\\.json$`), kind: "json", table: "books", id: (m) => m[1]! },
     {

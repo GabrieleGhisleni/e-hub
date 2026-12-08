@@ -20,8 +20,9 @@ import {
 } from "../../shared/api.ts";
 import type { ElibConfig } from "../../shared/config.ts";
 import { InvalidUploadIdError } from "../cache/index.ts";
-import { InvalidBookIdError } from "../repo/index.ts";
-import { withoutKobo } from "../kobo/index.ts";
+import { InvalidBookIdError, readBook, readReadingStats } from "../repo/index.ts";
+import type { ReadingStats } from "../../shared/schema.ts";
+import { primaryLanguage, withoutKobo } from "../kobo/index.ts";
 import { ServiceError, type Services, startSummaryInBackground } from "../services/index.ts";
 import { ZlibraryClient, zlibraryEnvFrom } from "../zlibrary/index.ts";
 import { currentUserId, readUserSettings, userScopedDir } from "@ehub/store";
@@ -98,6 +99,11 @@ export function createApp(
   // ---- Kobo queue (hosted setup)
   app.get("/api/library/kobo/queue", async (c) => c.json(await services.koboQueue()));
   app.post("/api/library/kobo/sync", async (c) => c.json(await services.syncKoboNow()));
+
+  // ---- reading statistics (KOReader, pulled by the sync). Null before the first pull.
+  app.get("/api/library/reading-stats", async (c) =>
+    c.json({ stats: await withBookLanguages(services.ctx.dataDir, await readReadingStats(services.ctx.dataDir)) }),
+  );
 
   // ---- uploads
   app.post("/api/library/uploads", limit(limits.epubMaxBytes + MULTIPART_OVERHEAD), async (c) => {
@@ -319,4 +325,21 @@ function perUserZlibrary(cacheDir: string): () => Promise<ZlibraryClient> {
     client.setBaseUrl((await readUserSettings()).zlibraryBaseUrl ?? zlibraryEnvFrom().baseUrl);
     return client;
   };
+}
+
+/** Books pulled before KOReader's language was saved take it from their library book (when they match one). */
+async function withBookLanguages(dataDir: string, stats: ReadingStats | null): Promise<ReadingStats | null> {
+  if (!stats) return null;
+  const books = await Promise.all(
+    stats.books.map(async (book) => {
+      if (book.language || !book.bookId) return book;
+      try {
+        const language = primaryLanguage((await readBook(dataDir, book.bookId)).language);
+        return language ? { ...book, language } : book;
+      } catch {
+        return book; // a book removed from the library keeps no language
+      }
+    }),
+  );
+  return { ...stats, books };
 }

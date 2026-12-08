@@ -9,6 +9,7 @@ export * from "./duplicates.ts";
 export * from "./highlights.ts";
 export * from "./local.ts";
 export * from "./queue.ts";
+export * from "./reading-stats.ts";
 export * from "./discovery.ts";
 export * from "./prune-guard.ts";
 export * from "./sidecar.ts";

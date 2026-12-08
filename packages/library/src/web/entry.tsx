@@ -8,6 +8,7 @@ import { type RouteObject, Outlet, ScrollRestoration } from "react-router";
 import { AdminAppSlot, AdminChromeSlot } from "./admin-slots";
 import { BookPage } from "./routes/book-page";
 import { LibraryPage } from "./routes/library-page";
+import { ReadingStatsPage } from "./routes/reading-stats-page";
 import { NotFoundPage, RouteErrorPage } from "./routes/not-found-page";
 import { SelectionProvider } from "./selection";
 
@@ -48,6 +49,7 @@ export function libraryRoutes(): RouteObject[] {
   const children: RouteObject[] = [
     { index: true, element: <LibraryPage /> },
     { path: "book/:id/:slug?", element: <BookPage /> },
+    { path: "stats", element: <ReadingStatsPage /> },
   ];
   if (__ELIB_ADMIN__) {
     children.push({ path: "admin/*", element: <AdminAppSlot /> });

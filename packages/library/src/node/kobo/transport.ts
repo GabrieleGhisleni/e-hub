@@ -25,6 +25,12 @@ export interface KoboTransport {
   md5(relPaths: readonly string[]): Promise<Map<string, string>>;
   /** UTF-8 content of a file, or null when it does not exist (read-only: used to pull KOReader highlights). */
   readFile(relPath: string): Promise<string | null>;
+  /**
+   * Bytes of a file in KOReader's own folder (`/mnt/onboard/.adds/koreader` on the Kobo), or null when it does not
+   * exist. Read-only: used to pull the reading statistics (`settings/statistics.sqlite3`). `relPath` follows the same
+   * rules as the other paths.
+   */
+  readKoreaderFile(relPath: string): Promise<Uint8Array | null>;
   /** Copies a local file to `relPath`: written to a hidden temp name in the same folder first, then `mv`. */
   upload(localPath: string, relPath: string): Promise<void>;
   /** Writes UTF-8 `content` to `relPath` (parent folder created when missing), via a temp name then `mv`. */

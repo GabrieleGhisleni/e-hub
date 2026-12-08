@@ -6,6 +6,7 @@ import {
   BookHighlightsSchema,
   BookSchema,
   BookSummarySchema,
+  ReadingStatsSchema,
   TopicsFileSchema,
 } from "@ehub/library/schema";
 import { NotesFile } from "@ehub/notes/schema";
@@ -23,4 +24,5 @@ export const TABLE_SCHEMAS: Record<string, ZodType> = {
   notes: NotesFile,
   explorations: Exploration,
   kobo_queue: QueueEntrySchema,
+  reading_stats: ReadingStatsSchema,
 };

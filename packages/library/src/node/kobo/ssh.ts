@@ -24,6 +24,9 @@ export interface SshTransportOptions {
   timeoutMs?: number;
 }
 
+/** KOReader's folder on the Kobo (settings, statistics, plugins). */
+export const KOREADER_DIR = "/mnt/onboard/.adds/koreader";
+
 /** ssh failed: unreachable, refused, or the remote command exited non-zero. */
 export class SshError extends Error {
   /** Remote exit code (or ssh's own, 255 for connection errors); null when it did not run or was killed. */
@@ -83,6 +86,11 @@ export function sshTransport(kobo: KoboConfig, opts: SshTransportOptions = {}): 
 
   /** Runs one remote command; resolves with its stdout, rejects with an SshError on any failure. */
   function runSsh(command: string, timeoutMs: number, stdin?: Buffer | Readable): Promise<string> {
+    return runSshBytes(command, timeoutMs, stdin).then((bytes) => bytes.toString("utf8"));
+  }
+
+  /** `runSsh` with stdout as bytes (binary files). */
+  function runSshBytes(command: string, timeoutMs: number, stdin?: Buffer | Readable): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       let child: ChildProcess;
       try {
@@ -112,7 +120,7 @@ export function sshTransport(kobo: KoboConfig, opts: SshTransportOptions = {}): 
         clearTimeout(timer);
         const errorText = Buffer.concat(stderr).toString("utf8").trim();
         if (code === 0) {
-          resolve(Buffer.concat(stdout).toString("utf8"));
+          resolve(Buffer.concat(stdout));
           return;
         }
         reject(
@@ -207,6 +215,18 @@ export function sshTransport(kobo: KoboConfig, opts: SshTransportOptions = {}): 
         throw new SshError(`unexpected output reading ${relPath} from ${description}`);
       }
       return output.slice(1);
+    },
+
+    async readKoreaderFile(relPath: string): Promise<Uint8Array | null> {
+      assertSafeRelPath(relPath);
+      const file = q(`${KOREADER_DIR}/${relPath}`);
+      const output = await runSshBytes(
+        `if [ -f ${file} ]; then printf 1; cat -- ${file}; else printf 0; fi`,
+        timeoutFor(UPLOAD_TIMEOUT_MS),
+      );
+      if (output[0] === 0x30) return null; // "0"
+      if (output[0] !== 0x31) throw new SshError(`unexpected output reading ${relPath} from ${KOREADER_DIR}`);
+      return new Uint8Array(output.subarray(1));
     },
 
     async upload(localPath: string, relPath: string): Promise<void> {
